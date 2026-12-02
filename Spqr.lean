@@ -373,6 +373,9 @@ public import Spqr.Specs.V1.Chunked.SendEk.Serialize.Ct1Received.IntoPb
 public import Spqr.Specs.V1.Chunked.SendEk.Serialize.EkSentCt1Received.FromPb
 public import Spqr.Specs.V1.Chunked.SendEk.Serialize.EkSentCt1Received.FunctionalModels
 public import Spqr.Specs.V1.Chunked.SendEk.Serialize.EkSentCt1Received.IntoPb
+public import Spqr.Specs.V1.Chunked.SendEk.Serialize.HeaderSent.FromPb
+public import Spqr.Specs.V1.Chunked.SendEk.Serialize.HeaderSent.FunctionalModels
+public import Spqr.Specs.V1.Chunked.SendEk.Serialize.HeaderSent.IntoPb
 public import Spqr.Specs.V1.Chunked.SendEk.Serialize.KeysSampled.FromPb
 public import Spqr.Specs.V1.Chunked.SendEk.Serialize.KeysSampled.FunctionalModels
 public import Spqr.Specs.V1.Chunked.SendEk.Serialize.KeysSampled.IntoPb
