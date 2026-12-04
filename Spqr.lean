@@ -141,6 +141,7 @@ public import Spqr.Specs.Braid.StateMachine.Relation
 public import Spqr.Specs.Braid.StateMachine.Run
 public import Spqr.Specs.Braid.StateMachine.SeededPrims
 public import Spqr.Specs.Braid.StateMachine.SeededRun
+public import Spqr.Specs.Braid.StateMachine.ShapeInvariant
 public import Spqr.Specs.Chain.Chain.AddEpoch
 public import Spqr.Specs.Chain.Chain.CedForDirection
 public import Spqr.Specs.Chain.Chain.Defs
