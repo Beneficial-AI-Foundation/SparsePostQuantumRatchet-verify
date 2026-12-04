@@ -397,6 +397,9 @@ public import Spqr.Specs.V1.Chunked.States.Serialize.Message.Roundtrip
 public import Spqr.Specs.V1.Chunked.States.Serialize.Message.Serialize
 public import Spqr.Specs.V1.Chunked.States.Serialize.MessageType.FromPayload
 public import Spqr.Specs.V1.Chunked.States.Serialize.MessageType.TryFrom
+public import Spqr.Specs.V1.Chunked.States.Serialize.States.FromPb
+public import Spqr.Specs.V1.Chunked.States.Serialize.States.FunctionalModels
+public import Spqr.Specs.V1.Chunked.States.Serialize.States.IntoPb
 public import Spqr.Specs.V1.Chunked.States.Serialize.U8.From
 public import Spqr.Specs.V1.Chunked.States.States.InitB
 public import Spqr.Specs.V1.Chunked.States.States.InitA
