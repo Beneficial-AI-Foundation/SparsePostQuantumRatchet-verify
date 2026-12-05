@@ -1,5 +1,7 @@
 module  -- shake: keep-all --deprecated_module: ignore
 
+public import Spqr.Auxiliary.Aeneas.Array
+public import Spqr.Auxiliary.Aeneas.EnumerateNext
 public import Spqr.Auxiliary.Aeneas.Loop
 public import Spqr.Auxiliary.Aeneas.Result
 public import Spqr.Auxiliary.Aeneas.Scalar
@@ -139,6 +141,7 @@ public import Spqr.Specs.Braid.StateMachine.Relation
 public import Spqr.Specs.Braid.StateMachine.Run
 public import Spqr.Specs.Braid.StateMachine.SeededPrims
 public import Spqr.Specs.Braid.StateMachine.SeededRun
+public import Spqr.Specs.Braid.StateMachine.ShapeInvariant
 public import Spqr.Specs.Chain.Chain.AddEpoch
 public import Spqr.Specs.Chain.Chain.CedForDirection
 public import Spqr.Specs.Chain.Chain.Defs
@@ -266,6 +269,7 @@ public import Spqr.Specs.Encoding.Polynomial.PolyEncoder.GetEncoderState
 public import Spqr.Specs.Encoding.Polynomial.PolyEncoder.IntoPb
 public import Spqr.Specs.Encoding.Polynomial.PolyEncoder.NextChunk
 public import Spqr.Specs.Encoding.Polynomial.PolyEncoder.PointAt
+public import Spqr.Specs.Encoding.Polynomial.PolyEncoder.SlotSize
 public import Spqr.Specs.Encoding.Polynomial.Pt.Cmp
 public import Spqr.Specs.Encoding.Polynomial.Pt.Deserialize
 public import Spqr.Specs.Encoding.Polynomial.Pt.Eq
