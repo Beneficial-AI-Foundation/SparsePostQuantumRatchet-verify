@@ -53,10 +53,10 @@ theorem fmt_spec (self : spqr.SecretOutput) (f : core.fmt.Formatter) :
     simp only [core.fmt.Formatter.write_str]
     step*
   | .Send _ =>
-    simp only [core.fmt.Formatter.debug_tuple_field1_finish]
+    simp only [core.fmt.Formatter.debug_struct_field1_finish]
     step*
   | .Recv _ =>
-    simp only [core.fmt.Formatter.debug_tuple_field1_finish]
+    simp only [core.fmt.Formatter.debug_struct_field1_finish]
     step*
 
 end spqr.SecretOutput.Insts.CoreFmtDebug

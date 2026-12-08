@@ -27,15 +27,6 @@ set_option maxHeartbeats 1000000
 open spqr
 open Spqr.Mlkem
 
-/-- Aeneas dropped its model of `debug_tuple_field1_finish` after `nightly-2026.11.03`
-(aeneas#1602). The extracted code still calls it, so we keep the old model here until the
-crate is extracted again with the new Aeneas. -/
-@[simp]
-def _root_.Aeneas.Std.core.fmt.Formatter.debug_tuple_field1_finish :
-  core.fmt.Formatter → Str → Dyn (fun dyn => core.fmt.Debug dyn) →
-    Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter) :=
-  fun fmt _ _ => .ok (.Ok (), fmt)
-
 /-- [core::iter::traits::iterator::Iterator::map]:
     Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 831:4-834:34
     Name pattern: [core::iter::traits::iterator::Iterator::map]
@@ -366,15 +357,15 @@ theorem try_from_spec (value : U64) :
 
 end U32.Insts.CoreConvertTryFromU64TryFromIntError
 
-/-- [core::fmt::{core::fmt::Formatter<'a>}::debug_struct_field2_finish]:
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2466:4-2473:15
-    Name pattern: [core::fmt::{core::fmt::Formatter<'a>}::debug_struct_field2_finish] -/
-@[rust_fun "core::fmt::{core::fmt::Formatter<'a>}::debug_struct_field2_finish"]
-noncomputable opaque core.fmt.Formatter.debug_struct_field2_finish
+/-- [core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str]:
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2669:4-2673:15
+    Name pattern: [core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str] -/
+@[rust_fun
+  "core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str"]
+noncomputable opaque core.fmt.Formatter.debug_c_like_enum_write_str
   :
-  core.fmt.Formatter → Str → Str → Dyn (fun _dyn => core.fmt.Debug _dyn)
-    → Str → Dyn (fun _dyn => core.fmt.Debug _dyn) → Result
-    ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  core.fmt.Formatter → Str → Std.Usize → Result ((core.result.Result Unit
+    core.fmt.Error) × core.fmt.Formatter)
 
 /-- [core::fmt::{core::fmt::Display for &0 (T)}::fmt]:
     Source: '/rustc/library/core/src/fmt/mod.rs', lines 2865:12-2865:58
@@ -1455,7 +1446,7 @@ Source: '/rustc/library/alloc/src/slice.rs', lines 730:4-730:37).
 Flatten a list of borrowable chunks: borrow each `V` to a `Slice T`, clone its
 elements, and concatenate the results into one element list. -/
 def Slice.concatListAux {T V : Type} (corecloneCloneInst : core.clone.Clone T)
-    (coreborrowBorrowVSliceInst : spqr.core.borrow.Borrow V (Slice T)) :
+    (coreborrowBorrowVSliceInst : core.borrow.Borrow V (Slice T)) :
     List V → Result (List T)
   | [] => ok []
   | v :: vs => do
@@ -1471,7 +1462,7 @@ def Slice.concatListAux {T V : Type} (corecloneCloneInst : core.clone.Clone T)
   "alloc::slice::{alloc::slice::Concat<[@V], @T, alloc::vec::Vec<@T>>}::concat"]
 def Slice.Insts.AllocSliceConcatTVec.concat
   {T : Type} {V : Type} (corecloneCloneInst : core.clone.Clone T)
-  (coreborrowBorrowVSliceInst : spqr.core.borrow.Borrow V (Slice T)) :
+  (coreborrowBorrowVSliceInst : core.borrow.Borrow V (Slice T)) :
   Slice V → Result (alloc.vec.Vec T) :=
   fun sv => do
     let l ← Slice.concatListAux corecloneCloneInst coreborrowBorrowVSliceInst sv.val
@@ -1483,7 +1474,7 @@ contents are definitional in the `Borrow`/`Clone` instances. -/
 @[simp]
 theorem Slice.Insts.AllocSliceConcatTVec.concat_eq
     {T V : Type} (corecloneCloneInst : core.clone.Clone T)
-    (coreborrowBorrowVSliceInst : spqr.core.borrow.Borrow V (Slice T)) (sv : Slice V) :
+    (coreborrowBorrowVSliceInst : core.borrow.Borrow V (Slice T)) (sv : Slice V) :
     Slice.Insts.AllocSliceConcatTVec.concat corecloneCloneInst
         coreborrowBorrowVSliceInst sv =
       (do
@@ -1502,7 +1493,7 @@ theorem Slice.Insts.AllocSliceConcatTVec.concat_shared_id_spec
     Slice.Insts.AllocSliceConcatTVec.concat corecloneCloneInst
         { borrow := Shared0T.Insts.CoreBorrowBorrow.borrow } sv ⦃ (v : alloc.vec.Vec T) =>
       v.val = (sv.val.map (·.val)).flatten ⦄ := by
-  set b : spqr.core.borrow.Borrow (Slice T) (Slice T) :=
+  set b : core.borrow.Borrow (Slice T) (Slice T) :=
     { borrow := Shared0T.Insts.CoreBorrowBorrow.borrow }
   have h : ∀ l, Slice.concatListAux corecloneCloneInst b l ⦃ r =>
       r = (l.map (·.val)).flatten ⦄ := by
@@ -1668,20 +1659,23 @@ theorem alloc.vec.Vec.clear_spec
     alloc.vec.Vec.clear A v ⦃ nv => nv.val = [] ⦄ := by
   simp [alloc.vec.Vec.clear, alloc.vec.Vec.new]
 
-/-- [alloc::vec::{alloc::vec::Vec<T>}::is_empty]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 2956:4-2956:40
-    Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::is_empty] -/
-@[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::is_empty"]
-def alloc.vec.Vec.is_empty
-  {T : Type} (A : Type) : alloc.vec.Vec T → Result Bool :=
-  fun v => ok v.val.isEmpty
+/-- `Vec::is_empty` on the underlying list. Aeneas models it on the length
+(`ok (decide (v.length = 0))`); this is the form used in this project. -/
+theorem alloc.vec.Vec.is_empty_eq {T : Type} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.is_empty v = ok v.val.isEmpty := by
+  have h : ∀ l : List T, decide (l.length = 0) = l.isEmpty := by intro l; cases l <;> simp
+  simp only [alloc.vec.Vec.is_empty, alloc.vec.Vec.length]
+  exact congrArg ok (h _)
 
-/-- **Spec theorem for `Vec::is_empty`**: `true` iff the underlying list is empty. -/
+/-- **Spec theorem for `Vec::is_empty`**: `true` iff the underlying list is empty.
+
+`Vec::is_empty` itself is modelled by Aeneas (`Aeneas.Std.alloc.vec.Vec.is_empty`); this states
+its spec on the underlying list, the form used in this project. -/
 @[step]
 theorem alloc.vec.Vec.is_empty_spec
-    {T : Type} (A : Type) (v : alloc.vec.Vec T) :
-    alloc.vec.Vec.is_empty A v ⦃ b => b = v.val.isEmpty ⦄ := by
-  simp [alloc.vec.Vec.is_empty]
+    {T : Type} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.is_empty v ⦃ b => b = v.val.isEmpty ⦄ := by
+  simp [alloc.vec.Vec.is_empty_eq]
 
 /-- [alloc::vec::{alloc::vec::Vec<T>}::split_off]:
     Source: '/rustc/library/alloc/src/vec/mod.rs', lines 2989:4-2991:17

@@ -238,7 +238,7 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
   simp only [core.result.Result.Insts.CoreOpsTry.branch,
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
     core.convert.FromSame.from, core.option.Option.as_ref, h_v0, bind_ok, lift, massert,
-    alloc.vec.Vec.is_empty, alloc.vec.Vec.index_slice_index, core.convert.IntoFrom.into,
+    alloc.vec.Vec.is_empty_eq, alloc.vec.Vec.index_slice_index, core.convert.IntoFrom.into,
     U8.Insts.CoreConvertFromVersion.from]
   obtain ⟨d, hd, -⟩ := WP.spec_imp_exists (decode_state_spec state)
   rcases d with ⟨vno, cho, _ | ⟨⟨pb⟩⟩⟩ | e

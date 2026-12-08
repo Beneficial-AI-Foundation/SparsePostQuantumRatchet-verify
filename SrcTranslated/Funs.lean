@@ -34,7 +34,7 @@ def Shared0T.Insts.CoreBorrowBorrow (T : Type _) : core.borrow.Borrow T T := {
 }
 
 /-- Trait implementation: [core::fmt::{impl core::fmt::Display for &'_0 T}]
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2871:8-2871:46; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/mod.rs', lines 2882:0-2882:83
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2872:8-2872:46; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/mod.rs', lines 2883:0-2883:83
     Name pattern: [core::fmt::Display<&'0 @T>] -/
 @[reducible, rust_trait_impl "core::fmt::Display<&'0 @T>"]
 def Shared0T.Insts.CoreFmtDisplay {T : Type _} (DisplayInst : core.fmt.Display
@@ -43,7 +43,7 @@ def Shared0T.Insts.CoreFmtDisplay {T : Type _} (DisplayInst : core.fmt.Display
 }
 
 /-- Trait implementation: [core::fmt::num::imp::{impl core::fmt::Display for u8}]
-    Source: '/rustc/library/core/src/fmt/num.rs', lines 134:8-134:39; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/num.rs', lines 606:4-606:94
+    Source: '/rustc/library/core/src/fmt/num.rs', lines 134:8-134:39; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/num.rs', lines 622:4-622:94
     Name pattern: [core::fmt::Display<u8>] -/
 @[reducible, rust_trait_impl "core::fmt::Display<u8>"]
 def U8.Insts.CoreFmtDisplay : core.fmt.Display Std.U8 := {
@@ -51,7 +51,7 @@ def U8.Insts.CoreFmtDisplay : core.fmt.Display Std.U8 := {
 }
 
 /-- Trait implementation: [core::fmt::num::imp::{impl core::fmt::Display for usize}]
-    Source: '/rustc/library/core/src/fmt/num.rs', lines 134:8-134:39; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/num.rs', lines 606:4-606:94
+    Source: '/rustc/library/core/src/fmt/num.rs', lines 134:8-134:39; this code is generated from a macro invocation at: '/rustc/library/core/src/fmt/num.rs', lines 622:4-622:94
     Name pattern: [core::fmt::Display<usize>] -/
 @[reducible, rust_trait_impl "core::fmt::Display<usize>"]
 def Usize.Insts.CoreFmtDisplay : core.fmt.Display Std.Usize := {
@@ -59,7 +59,7 @@ def Usize.Insts.CoreFmtDisplay : core.fmt.Display Std.Usize := {
 }
 
 /-- Trait implementation: [core::ops::range::{impl core::ops::range::RangeBounds<T> for core::ops::range::RangeFrom<T>}]
-    Source: '/rustc/library/core/src/ops/range.rs', lines 1085:0-1085:45
+    Source: '/rustc/library/core/src/ops/range.rs', lines 1014:0-1014:45
     Name pattern: [core::ops::range::RangeBounds<core::ops::range::RangeFrom<@T>, @T>] -/
 @[reducible, rust_trait_impl
   "core::ops::range::RangeBounds<core::ops::range::RangeFrom<@T>, @T>"]
@@ -84,7 +84,7 @@ def Slice.Insts.AllocSliceConcatTVec {T : Type _} {V : Type _}
 }
 
 /-- Trait implementation: [alloc::string::{impl core::fmt::Debug for alloc::string::String}]
-    Source: '/rustc/library/alloc/src/string.rs', lines 2791:0-2791:26
+    Source: '/rustc/library/alloc/src/string.rs', lines 2841:0-2841:26
     Name pattern: [core::fmt::Debug<alloc::string::String>] -/
 @[reducible, rust_trait_impl "core::fmt::Debug<alloc::string::String>"]
 def alloc.string.String.Insts.CoreFmtDebug : core.fmt.Debug String := {
@@ -136,13 +136,6 @@ def proto.pq_ratchet.PolynomialEncoder.Insts.CoreCloneClone : core.clone.Clone
   clone := proto.pq_ratchet.PolynomialEncoder.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::PolynomialEncoder}]
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 2:16-2:25 -/
-@[reducible]
-def proto.pq_ratchet.PolynomialEncoder.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq proto.pq_ratchet.PolynomialEncoder := {
-}
-
 /-- [spqr::proto::pq_ratchet::{impl core::cmp::PartialEq<spqr::proto::pq_ratchet::PolynomialEncoder> for spqr::proto::pq_ratchet::PolynomialEncoder}::eq]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 2:16-2:25
     Visibility: public -/
@@ -172,6 +165,13 @@ def proto.pq_ratchet.PolynomialEncoder.Insts.CoreCmpPartialEqPolynomialEncoder
   proto.pq_ratchet.PolynomialEncoder := {
   eq :=
     proto.pq_ratchet.PolynomialEncoder.Insts.CoreCmpPartialEqPolynomialEncoder.eq
+}
+
+/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::PolynomialEncoder}]
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 2:16-2:25 -/
+@[reducible]
+def proto.pq_ratchet.PolynomialEncoder.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq proto.pq_ratchet.PolynomialEncoder := {
 }
 
 /-- [spqr::proto::pq_ratchet::{impl core::cmp::Eq for spqr::proto::pq_ratchet::PolynomialEncoder}::assert_fields_are_eq]:
@@ -236,13 +236,6 @@ def proto.pq_ratchet.PolynomialDecoder.Insts.CoreCloneClone : core.clone.Clone
   clone := proto.pq_ratchet.PolynomialDecoder.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::PolynomialDecoder}]
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 14:16-14:25 -/
-@[reducible]
-def proto.pq_ratchet.PolynomialDecoder.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq proto.pq_ratchet.PolynomialDecoder := {
-}
-
 /-- [spqr::proto::pq_ratchet::{impl core::cmp::PartialEq<spqr::proto::pq_ratchet::PolynomialDecoder> for spqr::proto::pq_ratchet::PolynomialDecoder}::eq]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 14:16-14:25
     Visibility: public -/
@@ -272,6 +265,13 @@ def proto.pq_ratchet.PolynomialDecoder.Insts.CoreCmpPartialEqPolynomialDecoder
   proto.pq_ratchet.PolynomialDecoder := {
   eq :=
     proto.pq_ratchet.PolynomialDecoder.Insts.CoreCmpPartialEqPolynomialDecoder.eq
+}
+
+/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::PolynomialDecoder}]
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 14:16-14:25 -/
+@[reducible]
+def proto.pq_ratchet.PolynomialDecoder.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq proto.pq_ratchet.PolynomialDecoder := {
 }
 
 /-- [spqr::proto::pq_ratchet::{impl core::cmp::Eq for spqr::proto::pq_ratchet::PolynomialDecoder}::assert_fields_are_eq]:
@@ -982,13 +982,6 @@ def proto.pq_ratchet.PqRatchetState.Insts.CoreCloneClone.clone
 def proto.pq_ratchet.PqRatchetState.Insts.CoreCloneClone : core.clone.Clone
   proto.pq_ratchet.PqRatchetState := {
   clone := proto.pq_ratchet.PqRatchetState.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::PqRatchetState}]
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 25:16-25:25 -/
-@[reducible]
-def proto.pq_ratchet.PqRatchetState.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq proto.pq_ratchet.PqRatchetState := {
 }
 
 /-- [spqr::proto::pq_ratchet::{impl core::cmp::PartialEq<spqr::proto::pq_ratchet::ChainParams> for spqr::proto::pq_ratchet::ChainParams}::eq]:
@@ -2109,6 +2102,13 @@ def proto.pq_ratchet.PqRatchetState.Insts.CoreCmpPartialEqPqRatchetState :
   eq := proto.pq_ratchet.PqRatchetState.Insts.CoreCmpPartialEqPqRatchetState.eq
 }
 
+/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::PqRatchetState}]
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 25:16-25:25 -/
+@[reducible]
+def proto.pq_ratchet.PqRatchetState.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq proto.pq_ratchet.PqRatchetState := {
+}
+
 /-- [spqr::proto::pq_ratchet::{impl core::default::Default for spqr::proto::pq_ratchet::PqRatchetState}::default]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 25:27-25:43
     Visibility: public -/
@@ -2132,6 +2132,20 @@ def proto.pq_ratchet.PqRatchetState.Insts.CoreDefaultDefault :
   default := proto.pq_ratchet.PqRatchetState.Insts.CoreDefaultDefault.default
 }
 
+/-- [spqr::proto::pq_ratchet::{impl core::convert::TryFrom<i32, prost::error::UnknownEnumValue> for spqr::proto::pq_ratchet::Direction}::try_from]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:67-400:87
+    Visibility: public -/
+def
+  proto.pq_ratchet.Direction.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
+  (value : Std.I32) :
+  Result (core.result.Result proto.pq_ratchet.Direction
+    prost.error.UnknownEnumValue)
+  := do
+  match value with
+  | 0#iscalar => ok (core.result.Result.Ok proto.pq_ratchet.Direction.A2B)
+  | 1#iscalar => ok (core.result.Result.Ok proto.pq_ratchet.Direction.B2A)
+  | _ => ok (core.result.Result.Err value)
+
 /-- [spqr::proto::pq_ratchet::{impl core::default::Default for spqr::proto::pq_ratchet::Direction}::default]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:67-400:87
     Visibility: public -/
@@ -2139,12 +2153,76 @@ def proto.pq_ratchet.Direction.Insts.CoreDefaultDefault.default
   : Result proto.pq_ratchet.Direction := do
   ok proto.pq_ratchet.Direction.A2B
 
+/-- [spqr::proto::pq_ratchet::pq_ratchet_state::{spqr::proto::pq_ratchet::pq_ratchet_state::VersionNegotiation}::direction]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 38:41-38:57
+    Visibility: public -/
+def proto.pq_ratchet.pq_ratchet_state.VersionNegotiation.impl.direction
+  (self : proto.pq_ratchet.pq_ratchet_state.VersionNegotiation) :
+  Result proto.pq_ratchet.Direction
+  := do
+  let r ←
+    proto.pq_ratchet.Direction.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
+      self.direction
+  let d ← proto.pq_ratchet.Direction.Insts.CoreDefaultDefault.default
+  ok (core.result.Result.unwrap_or r d)
+
+/-- [spqr::proto::pq_ratchet::{impl core::convert::TryFrom<i32, prost::error::UnknownEnumValue> for spqr::proto::pq_ratchet::Version}::try_from]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:67-373:87
+    Visibility: public -/
+def
+  proto.pq_ratchet.Version.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
+  (value : Std.I32) :
+  Result (core.result.Result proto.pq_ratchet.Version
+    prost.error.UnknownEnumValue)
+  := do
+  match value with
+  | 0#iscalar => ok (core.result.Result.Ok proto.pq_ratchet.Version.V0)
+  | 1#iscalar => ok (core.result.Result.Ok proto.pq_ratchet.Version.V1)
+  | _ => ok (core.result.Result.Err value)
+
 /-- [spqr::proto::pq_ratchet::{impl core::default::Default for spqr::proto::pq_ratchet::Version}::default]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:67-373:87
     Visibility: public -/
 def proto.pq_ratchet.Version.Insts.CoreDefaultDefault.default
   : Result proto.pq_ratchet.Version := do
   ok proto.pq_ratchet.Version.V0
+
+/-- [spqr::proto::pq_ratchet::pq_ratchet_state::{spqr::proto::pq_ratchet::pq_ratchet_state::VersionNegotiation}::min_version]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 38:41-38:57
+    Visibility: public -/
+def proto.pq_ratchet.pq_ratchet_state.VersionNegotiation.impl.min_version
+  (self : proto.pq_ratchet.pq_ratchet_state.VersionNegotiation) :
+  Result proto.pq_ratchet.Version
+  := do
+  let r ←
+    proto.pq_ratchet.Version.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
+      self.min_version
+  let v ← proto.pq_ratchet.Version.Insts.CoreDefaultDefault.default
+  ok (core.result.Result.unwrap_or r v)
+
+/-- [spqr::proto::pq_ratchet::pq_ratchet_state::{spqr::proto::pq_ratchet::pq_ratchet_state::VersionNegotiation}::set_direction]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 38:41-38:57
+    Visibility: public -/
+def proto.pq_ratchet.pq_ratchet_state.VersionNegotiation.set_direction
+  (self : proto.pq_ratchet.pq_ratchet_state.VersionNegotiation)
+  (value : proto.pq_ratchet.Direction) :
+  Result proto.pq_ratchet.pq_ratchet_state.VersionNegotiation
+  := do
+  let value1 := read_discriminant value
+  let i ← lift (IScalar.cast .I32 value1)
+  ok { self with direction := i }
+
+/-- [spqr::proto::pq_ratchet::pq_ratchet_state::{spqr::proto::pq_ratchet::pq_ratchet_state::VersionNegotiation}::set_min_version]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 38:41-38:57
+    Visibility: public -/
+def proto.pq_ratchet.pq_ratchet_state.VersionNegotiation.set_min_version
+  (self : proto.pq_ratchet.pq_ratchet_state.VersionNegotiation)
+  (value : proto.pq_ratchet.Version) :
+  Result proto.pq_ratchet.pq_ratchet_state.VersionNegotiation
+  := do
+  let value1 := read_discriminant value
+  let i ← lift (IScalar.cast .I32 value1)
+  ok { self with min_version := i }
 
 /-- [spqr::proto::pq_ratchet::pq_ratchet_state::{impl core::default::Default for spqr::proto::pq_ratchet::pq_ratchet_state::VersionNegotiation}::default]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 38:41-38:57
@@ -2175,84 +2253,6 @@ def
     proto.pq_ratchet.pq_ratchet_state.VersionNegotiation.Insts.CoreDefaultDefault.default
 }
 
-/-- [spqr::proto::pq_ratchet::{impl core::convert::TryFrom<i32, prost::error::UnknownEnumValue> for spqr::proto::pq_ratchet::Direction}::try_from]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:67-400:87
-    Visibility: public -/
-def
-  proto.pq_ratchet.Direction.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
-  (value : Std.I32) :
-  Result (core.result.Result proto.pq_ratchet.Direction
-    prost.error.UnknownEnumValue)
-  := do
-  match value with
-  | 0#iscalar => ok (core.result.Result.Ok proto.pq_ratchet.Direction.A2B)
-  | 1#iscalar => ok (core.result.Result.Ok proto.pq_ratchet.Direction.B2A)
-  | _ => ok (core.result.Result.Err value)
-
-/-- [spqr::proto::pq_ratchet::pq_ratchet_state::{spqr::proto::pq_ratchet::pq_ratchet_state::VersionNegotiation}::direction]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 38:41-38:57
-    Visibility: public -/
-def proto.pq_ratchet.pq_ratchet_state.VersionNegotiation.impl.direction
-  (self : proto.pq_ratchet.pq_ratchet_state.VersionNegotiation) :
-  Result proto.pq_ratchet.Direction
-  := do
-  let r ←
-    proto.pq_ratchet.Direction.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
-      self.direction
-  let d ← proto.pq_ratchet.Direction.Insts.CoreDefaultDefault.default
-  ok (core.result.Result.unwrap_or r d)
-
-/-- [spqr::proto::pq_ratchet::pq_ratchet_state::{spqr::proto::pq_ratchet::pq_ratchet_state::VersionNegotiation}::set_direction]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 38:41-38:57
-    Visibility: public -/
-def proto.pq_ratchet.pq_ratchet_state.VersionNegotiation.set_direction
-  (self : proto.pq_ratchet.pq_ratchet_state.VersionNegotiation)
-  (value : proto.pq_ratchet.Direction) :
-  Result proto.pq_ratchet.pq_ratchet_state.VersionNegotiation
-  := do
-  let value1 := read_discriminant value
-  let i ← lift (IScalar.cast .I32 value1)
-  ok { self with direction := i }
-
-/-- [spqr::proto::pq_ratchet::{impl core::convert::TryFrom<i32, prost::error::UnknownEnumValue> for spqr::proto::pq_ratchet::Version}::try_from]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:67-373:87
-    Visibility: public -/
-def
-  proto.pq_ratchet.Version.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
-  (value : Std.I32) :
-  Result (core.result.Result proto.pq_ratchet.Version
-    prost.error.UnknownEnumValue)
-  := do
-  match value with
-  | 0#iscalar => ok (core.result.Result.Ok proto.pq_ratchet.Version.V0)
-  | 1#iscalar => ok (core.result.Result.Ok proto.pq_ratchet.Version.V1)
-  | _ => ok (core.result.Result.Err value)
-
-/-- [spqr::proto::pq_ratchet::pq_ratchet_state::{spqr::proto::pq_ratchet::pq_ratchet_state::VersionNegotiation}::min_version]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 38:41-38:57
-    Visibility: public -/
-def proto.pq_ratchet.pq_ratchet_state.VersionNegotiation.impl.min_version
-  (self : proto.pq_ratchet.pq_ratchet_state.VersionNegotiation) :
-  Result proto.pq_ratchet.Version
-  := do
-  let r ←
-    proto.pq_ratchet.Version.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
-      self.min_version
-  let v ← proto.pq_ratchet.Version.Insts.CoreDefaultDefault.default
-  ok (core.result.Result.unwrap_or r v)
-
-/-- [spqr::proto::pq_ratchet::pq_ratchet_state::{spqr::proto::pq_ratchet::pq_ratchet_state::VersionNegotiation}::set_min_version]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 38:41-38:57
-    Visibility: public -/
-def proto.pq_ratchet.pq_ratchet_state.VersionNegotiation.set_min_version
-  (self : proto.pq_ratchet.pq_ratchet_state.VersionNegotiation)
-  (value : proto.pq_ratchet.Version) :
-  Result proto.pq_ratchet.pq_ratchet_state.VersionNegotiation
-  := do
-  let value1 := read_discriminant value
-  let i ← lift (IScalar.cast .I32 value1)
-  ok { self with min_version := i }
-
 /-- [spqr::proto::pq_ratchet::{impl core::clone::Clone for spqr::proto::pq_ratchet::Chunk}::clone]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 55:9-55:14
     Visibility: public -/
@@ -2268,13 +2268,6 @@ def proto.pq_ratchet.Chunk.Insts.CoreCloneClone.clone
 def proto.pq_ratchet.Chunk.Insts.CoreCloneClone : core.clone.Clone
   proto.pq_ratchet.Chunk := {
   clone := proto.pq_ratchet.Chunk.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::Chunk}]
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 55:16-55:25 -/
-@[reducible]
-def proto.pq_ratchet.Chunk.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq proto.pq_ratchet.Chunk := {
 }
 
 /-- [spqr::proto::pq_ratchet::{impl core::cmp::PartialEq<spqr::proto::pq_ratchet::Chunk> for spqr::proto::pq_ratchet::Chunk}::eq]:
@@ -2296,6 +2289,13 @@ def proto.pq_ratchet.Chunk.Insts.CoreCmpPartialEqChunk.eq
 def proto.pq_ratchet.Chunk.Insts.CoreCmpPartialEqChunk : core.cmp.PartialEq
   proto.pq_ratchet.Chunk proto.pq_ratchet.Chunk := {
   eq := proto.pq_ratchet.Chunk.Insts.CoreCmpPartialEqChunk.eq
+}
+
+/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::Chunk}]
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 55:16-55:25 -/
+@[reducible]
+def proto.pq_ratchet.Chunk.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq proto.pq_ratchet.Chunk := {
 }
 
 /-- [spqr::proto::pq_ratchet::{impl core::cmp::Eq for spqr::proto::pq_ratchet::Chunk}::assert_fields_are_eq]:
@@ -2384,13 +2384,6 @@ def proto.pq_ratchet.V1Msg.Insts.CoreCloneClone.clone
 def proto.pq_ratchet.V1Msg.Insts.CoreCloneClone : core.clone.Clone
   proto.pq_ratchet.V1Msg := {
   clone := proto.pq_ratchet.V1Msg.Insts.CoreCloneClone.clone
-}
-
-/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::V1Msg}]
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 62:16-62:25 -/
-@[reducible]
-def proto.pq_ratchet.V1Msg.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq proto.pq_ratchet.V1Msg := {
 }
 
 /-- [spqr::proto::pq_ratchet::v1_msg::{impl core::cmp::PartialEq<spqr::proto::pq_ratchet::v1_msg::InnerMsg> for spqr::proto::pq_ratchet::v1_msg::InnerMsg}::eq]:
@@ -2494,6 +2487,13 @@ def proto.pq_ratchet.V1Msg.Insts.CoreCmpPartialEqV1Msg.eq
 def proto.pq_ratchet.V1Msg.Insts.CoreCmpPartialEqV1Msg : core.cmp.PartialEq
   proto.pq_ratchet.V1Msg proto.pq_ratchet.V1Msg := {
   eq := proto.pq_ratchet.V1Msg.Insts.CoreCmpPartialEqV1Msg.eq
+}
+
+/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::V1Msg}]
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 62:16-62:25 -/
+@[reducible]
+def proto.pq_ratchet.V1Msg.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq proto.pq_ratchet.V1Msg := {
 }
 
 /-- [spqr::proto::pq_ratchet::{impl core::cmp::Eq for spqr::proto::pq_ratchet::V1Msg}::assert_fields_are_eq]:
@@ -3385,6 +3385,28 @@ def proto.pq_ratchet.Chain.Insts.CoreMarkerStructuralPartialEq :
   core.marker.StructuralPartialEq proto.pq_ratchet.Chain := {
 }
 
+/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Chain}::direction]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 324:27-324:43
+    Visibility: public -/
+def proto.pq_ratchet.Chain.impl.direction
+  (self : proto.pq_ratchet.Chain) : Result proto.pq_ratchet.Direction := do
+  let r ←
+    proto.pq_ratchet.Direction.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
+      self.direction
+  let d ← proto.pq_ratchet.Direction.Insts.CoreDefaultDefault.default
+  ok (core.result.Result.unwrap_or r d)
+
+/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Chain}::set_direction]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 324:27-324:43
+    Visibility: public -/
+def proto.pq_ratchet.Chain.set_direction
+  (self : proto.pq_ratchet.Chain) (value : proto.pq_ratchet.Direction) :
+  Result proto.pq_ratchet.Chain
+  := do
+  let value1 := read_discriminant value
+  let i ← lift (IScalar.cast .I32 value1)
+  ok { self with direction := i }
+
 /-- [spqr::proto::pq_ratchet::{impl core::default::Default for spqr::proto::pq_ratchet::Chain}::default]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 324:27-324:43
     Visibility: public -/
@@ -3416,28 +3438,6 @@ def proto.pq_ratchet.Chain.Insts.CoreDefaultDefault : core.default.Default
   proto.pq_ratchet.Chain := {
   default := proto.pq_ratchet.Chain.Insts.CoreDefaultDefault.default
 }
-
-/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Chain}::direction]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 324:27-324:43
-    Visibility: public -/
-def proto.pq_ratchet.Chain.impl.direction
-  (self : proto.pq_ratchet.Chain) : Result proto.pq_ratchet.Direction := do
-  let r ←
-    proto.pq_ratchet.Direction.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
-      self.direction
-  let d ← proto.pq_ratchet.Direction.Insts.CoreDefaultDefault.default
-  ok (core.result.Result.unwrap_or r d)
-
-/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Chain}::set_direction]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 324:27-324:43
-    Visibility: public -/
-def proto.pq_ratchet.Chain.set_direction
-  (self : proto.pq_ratchet.Chain) (value : proto.pq_ratchet.Direction) :
-  Result proto.pq_ratchet.Chain
-  := do
-  let value1 := read_discriminant value
-  let i ← lift (IScalar.cast .I32 value1)
-  ok { self with direction := i }
 
 /-- [spqr::proto::pq_ratchet::chain::{impl core::default::Default for spqr::proto::pq_ratchet::chain::Epoch}::default]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 341:41-341:57
@@ -3546,13 +3546,6 @@ def proto.pq_ratchet.Version.Insts.CoreMarkerCopy : core.marker.Copy
   cloneInst := proto.pq_ratchet.Version.Insts.CoreCloneClone
 }
 
-/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::Version}]
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:29-373:38 -/
-@[reducible]
-def proto.pq_ratchet.Version.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq proto.pq_ratchet.Version := {
-}
-
 /-- [spqr::proto::pq_ratchet::{impl core::cmp::PartialEq<spqr::proto::pq_ratchet::Version> for spqr::proto::pq_ratchet::Version}::eq]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:29-373:38
     Visibility: public -/
@@ -3570,6 +3563,13 @@ def proto.pq_ratchet.Version.Insts.CoreCmpPartialEqVersion.eq
 def proto.pq_ratchet.Version.Insts.CoreCmpPartialEqVersion : core.cmp.PartialEq
   proto.pq_ratchet.Version proto.pq_ratchet.Version := {
   eq := proto.pq_ratchet.Version.Insts.CoreCmpPartialEqVersion.eq
+}
+
+/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::Version}]
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:29-373:38 -/
+@[reducible]
+def proto.pq_ratchet.Version.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq proto.pq_ratchet.Version := {
 }
 
 /-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::cmp::Eq for spqr::proto::pq_ratchet::Version}]
@@ -3623,6 +3623,33 @@ def proto.pq_ratchet.Version.Insts.CoreCmpOrd : core.cmp.Ord
   cmp := proto.pq_ratchet.Version.Insts.CoreCmpOrd.cmp
 }
 
+/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Version}::from_i32]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:67-373:87
+    Visibility: public -/
+def proto.pq_ratchet.Version.from_i32
+  (value : Std.I32) : Result (Option proto.pq_ratchet.Version) := do
+  match value with
+  | 0#iscalar => ok (some proto.pq_ratchet.Version.V0)
+  | 1#iscalar => ok (some proto.pq_ratchet.Version.V1)
+  | _ => ok none
+
+/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Version}::is_valid]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:67-373:87
+    Visibility: public -/
+def proto.pq_ratchet.Version.is_valid (value : Std.I32) : Result Bool := do
+  match value with
+  | 0#iscalar => ok true
+  | 1#iscalar => ok true
+  | _ => ok false
+
+/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::default::Default for spqr::proto::pq_ratchet::Version}]
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:67-373:87 -/
+@[reducible]
+def proto.pq_ratchet.Version.Insts.CoreDefaultDefault : core.default.Default
+  proto.pq_ratchet.Version := {
+  default := proto.pq_ratchet.Version.Insts.CoreDefaultDefault.default
+}
+
 /-- [spqr::proto::pq_ratchet::{impl core::convert::From<spqr::proto::pq_ratchet::Version> for i32}::from]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:67-373:87
     Visibility: public -/
@@ -3649,33 +3676,6 @@ def proto.pq_ratchet.Version.Insts.CoreConvertTryFromI32UnknownEnumValue :
     proto.pq_ratchet.Version.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
 }
 
-/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::default::Default for spqr::proto::pq_ratchet::Version}]
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:67-373:87 -/
-@[reducible]
-def proto.pq_ratchet.Version.Insts.CoreDefaultDefault : core.default.Default
-  proto.pq_ratchet.Version := {
-  default := proto.pq_ratchet.Version.Insts.CoreDefaultDefault.default
-}
-
-/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Version}::is_valid]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:67-373:87
-    Visibility: public -/
-def proto.pq_ratchet.Version.is_valid (value : Std.I32) : Result Bool := do
-  match value with
-  | 0#iscalar => ok true
-  | 1#iscalar => ok true
-  | _ => ok false
-
-/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Version}::from_i32]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 373:67-373:87
-    Visibility: public -/
-def proto.pq_ratchet.Version.from_i32
-  (value : Std.I32) : Result (Option proto.pq_ratchet.Version) := do
-  match value with
-  | 0#iscalar => ok (some proto.pq_ratchet.Version.V0)
-  | 1#iscalar => ok (some proto.pq_ratchet.Version.V1)
-  | _ => ok none
-
 /-- [spqr::proto::pq_ratchet::{impl core::clone::Clone for spqr::proto::pq_ratchet::Direction}::clone]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:9-400:14
     Visibility: public -/
@@ -3699,13 +3699,6 @@ def proto.pq_ratchet.Direction.Insts.CoreMarkerCopy : core.marker.Copy
   cloneInst := proto.pq_ratchet.Direction.Insts.CoreCloneClone
 }
 
-/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::Direction}]
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:29-400:38 -/
-@[reducible]
-def proto.pq_ratchet.Direction.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq proto.pq_ratchet.Direction := {
-}
-
 /-- [spqr::proto::pq_ratchet::{impl core::cmp::PartialEq<spqr::proto::pq_ratchet::Direction> for spqr::proto::pq_ratchet::Direction}::eq]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:29-400:38
     Visibility: public -/
@@ -3723,6 +3716,13 @@ def proto.pq_ratchet.Direction.Insts.CoreCmpPartialEqDirection.eq
 def proto.pq_ratchet.Direction.Insts.CoreCmpPartialEqDirection :
   core.cmp.PartialEq proto.pq_ratchet.Direction proto.pq_ratchet.Direction := {
   eq := proto.pq_ratchet.Direction.Insts.CoreCmpPartialEqDirection.eq
+}
+
+/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::marker::StructuralPartialEq for spqr::proto::pq_ratchet::Direction}]
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:29-400:38 -/
+@[reducible]
+def proto.pq_ratchet.Direction.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq proto.pq_ratchet.Direction := {
 }
 
 /-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::cmp::Eq for spqr::proto::pq_ratchet::Direction}]
@@ -3777,6 +3777,33 @@ def proto.pq_ratchet.Direction.Insts.CoreCmpOrd : core.cmp.Ord
   cmp := proto.pq_ratchet.Direction.Insts.CoreCmpOrd.cmp
 }
 
+/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Direction}::from_i32]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:67-400:87
+    Visibility: public -/
+def proto.pq_ratchet.Direction.from_i32
+  (value : Std.I32) : Result (Option proto.pq_ratchet.Direction) := do
+  match value with
+  | 0#iscalar => ok (some proto.pq_ratchet.Direction.A2B)
+  | 1#iscalar => ok (some proto.pq_ratchet.Direction.B2A)
+  | _ => ok none
+
+/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Direction}::is_valid]:
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:67-400:87
+    Visibility: public -/
+def proto.pq_ratchet.Direction.is_valid (value : Std.I32) : Result Bool := do
+  match value with
+  | 0#iscalar => ok true
+  | 1#iscalar => ok true
+  | _ => ok false
+
+/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::default::Default for spqr::proto::pq_ratchet::Direction}]
+    Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:67-400:87 -/
+@[reducible]
+def proto.pq_ratchet.Direction.Insts.CoreDefaultDefault : core.default.Default
+  proto.pq_ratchet.Direction := {
+  default := proto.pq_ratchet.Direction.Insts.CoreDefaultDefault.default
+}
+
 /-- [spqr::proto::pq_ratchet::{impl core::convert::From<spqr::proto::pq_ratchet::Direction> for i32}::from]:
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:67-400:87
     Visibility: public -/
@@ -3802,33 +3829,6 @@ def proto.pq_ratchet.Direction.Insts.CoreConvertTryFromI32UnknownEnumValue :
   try_from :=
     proto.pq_ratchet.Direction.Insts.CoreConvertTryFromI32UnknownEnumValue.try_from
 }
-
-/-- Trait implementation: [spqr::proto::pq_ratchet::{impl core::default::Default for spqr::proto::pq_ratchet::Direction}]
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:67-400:87 -/
-@[reducible]
-def proto.pq_ratchet.Direction.Insts.CoreDefaultDefault : core.default.Default
-  proto.pq_ratchet.Direction := {
-  default := proto.pq_ratchet.Direction.Insts.CoreDefaultDefault.default
-}
-
-/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Direction}::is_valid]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:67-400:87
-    Visibility: public -/
-def proto.pq_ratchet.Direction.is_valid (value : Std.I32) : Result Bool := do
-  match value with
-  | 0#iscalar => ok true
-  | 1#iscalar => ok true
-  | _ => ok false
-
-/-- [spqr::proto::pq_ratchet::{spqr::proto::pq_ratchet::Direction}::from_i32]:
-    Source: 'generated/signal.proto.pq_ratchet.rs', lines 400:67-400:87
-    Visibility: public -/
-def proto.pq_ratchet.Direction.from_i32
-  (value : Std.I32) : Result (Option proto.pq_ratchet.Direction) := do
-  match value with
-  | 0#iscalar => ok (some proto.pq_ratchet.Direction.A2B)
-  | 1#iscalar => ok (some proto.pq_ratchet.Direction.B2A)
-  | _ => ok none
 
 /-- [spqr::authenticator::serialize::{spqr::authenticator::Authenticator}::into_pb]:
     Source: 'src/authenticator/serialize.rs', lines 9:4-14:5
@@ -3859,17 +3859,29 @@ def authenticator.Error.Insts.CoreFmtDebug.fmt
   := do
   match self with
   | authenticator.Error.InvalidCtMac =>
-    core.fmt.Formatter.write_str f (toStr "InvalidCtMac")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "InvalidCtMac InvalidHdrMac AuthenticatorRootKeyPresent AuthenticatorRootKeyMissing AuthenticatorMacKeyPresent AuthenticatorMacKeyMissing")
+      0#usize
   | authenticator.Error.InvalidHdrMac =>
-    core.fmt.Formatter.write_str f (toStr "InvalidHdrMac")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "InvalidCtMac InvalidHdrMac AuthenticatorRootKeyPresent AuthenticatorRootKeyMissing AuthenticatorMacKeyPresent AuthenticatorMacKeyMissing")
+      13#usize
   | authenticator.Error.AuthenticatorRootKeyPresent =>
-    core.fmt.Formatter.write_str f (toStr "AuthenticatorRootKeyPresent")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "InvalidCtMac InvalidHdrMac AuthenticatorRootKeyPresent AuthenticatorRootKeyMissing AuthenticatorMacKeyPresent AuthenticatorMacKeyMissing")
+      27#usize
   | authenticator.Error.AuthenticatorRootKeyMissing =>
-    core.fmt.Formatter.write_str f (toStr "AuthenticatorRootKeyMissing")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "InvalidCtMac InvalidHdrMac AuthenticatorRootKeyPresent AuthenticatorRootKeyMissing AuthenticatorMacKeyPresent AuthenticatorMacKeyMissing")
+      55#usize
   | authenticator.Error.AuthenticatorMacKeyPresent =>
-    core.fmt.Formatter.write_str f (toStr "AuthenticatorMacKeyPresent")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "InvalidCtMac InvalidHdrMac AuthenticatorRootKeyPresent AuthenticatorRootKeyMissing AuthenticatorMacKeyPresent AuthenticatorMacKeyMissing")
+      83#usize
   | authenticator.Error.AuthenticatorMacKeyMissing =>
-    core.fmt.Formatter.write_str f (toStr "AuthenticatorMacKeyMissing")
+    core.fmt.Formatter.debug_c_like_enum_write_str f (toStr
+      "InvalidCtMac InvalidHdrMac AuthenticatorRootKeyPresent AuthenticatorRootKeyMissing AuthenticatorMacKeyPresent AuthenticatorMacKeyMissing")
+      110#usize
 
 /-- Trait implementation: [spqr::authenticator::{impl core::fmt::Debug for spqr::authenticator::Error}]
     Source: 'src/authenticator.rs', lines 10:9-10:14 -/
@@ -3937,7 +3949,7 @@ def kdf.hkdf_to_vec
   (okm_len : Std.Usize) :
   Result (alloc.vec.Vec Std.U8)
   := do
-  let out ← alloc.vec.from_elem core.clone.CloneU8 0#u8 okm_len
+  let out ← alloc.vec.from_elem_global core.clone.CloneU8 0#u8 okm_len
   let (s, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut out)
   let s1 ← kdf.hkdf_to_slice salt ikm info s
   ok (deref_mut_back s1)
@@ -3993,7 +4005,7 @@ def authenticator.Authenticator.new
   (root_key : alloc.vec.Vec Std.U8) (ep : Std.U64) :
   Result authenticator.Authenticator
   := do
-  let v ← alloc.vec.from_elem core.clone.CloneU8 0#u8 32#usize
+  let v ← alloc.vec.from_elem_global core.clone.CloneU8 0#u8 32#usize
   let s := alloc.vec.Vec.deref root_key
   authenticator.Authenticator.update { root_key := v, mac_key := v } ep s
 
@@ -4589,7 +4601,7 @@ def chain.ChainEpochDirection.from_pb
   (pb : proto.pq_ratchet.chain.epoch.EpochDirection) :
   Result (core.result.Result chain.ChainEpochDirection Error)
   := do
-  let b ← alloc.vec.Vec.is_empty alloc.alloc.Global pb.next
+  let b ← alloc.vec.Vec.is_empty pb.next
   if b
   then
     ok (core.result.Result.Ok
@@ -5874,13 +5886,6 @@ def encoding.polynomial.PolynomialError.Insts.CoreMarkerCopy : core.marker.Copy
   cloneInst := encoding.polynomial.PolynomialError.Insts.CoreCloneClone
 }
 
-/-- Trait implementation: [spqr::encoding::polynomial::{impl core::marker::StructuralPartialEq for spqr::encoding::polynomial::PolynomialError}]
-    Source: 'src/encoding/polynomial.rs', lines 16:47-16:56 -/
-@[reducible]
-def encoding.polynomial.PolynomialError.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq encoding.polynomial.PolynomialError := {
-}
-
 /-- [spqr::encoding::polynomial::{impl core::cmp::PartialEq<spqr::encoding::polynomial::PolynomialError> for spqr::encoding::polynomial::PolynomialError}::eq]:
     Source: 'src/encoding/polynomial.rs', lines 16:47-16:56
     Visibility: public -/
@@ -5902,6 +5907,13 @@ def encoding.polynomial.PolynomialError.Insts.CoreCmpPartialEqPolynomialError :
   encoding.polynomial.PolynomialError := {
   eq :=
     encoding.polynomial.PolynomialError.Insts.CoreCmpPartialEqPolynomialError.eq
+}
+
+/-- Trait implementation: [spqr::encoding::polynomial::{impl core::marker::StructuralPartialEq for spqr::encoding::polynomial::PolynomialError}]
+    Source: 'src/encoding/polynomial.rs', lines 16:47-16:56 -/
+@[reducible]
+def encoding.polynomial.PolynomialError.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq encoding.polynomial.PolynomialError := {
 }
 
 /-- [spqr::encoding::polynomial::{impl core::clone::Clone for spqr::encoding::polynomial::Pt}::clone]:
@@ -6082,13 +6094,6 @@ def encoding.polynomial.Poly.Insts.CoreCloneClone : core.clone.Clone
   clone := encoding.polynomial.Poly.Insts.CoreCloneClone.clone
 }
 
-/-- Trait implementation: [spqr::encoding::polynomial::{impl core::marker::StructuralPartialEq for spqr::encoding::polynomial::Poly}]
-    Source: 'src/encoding/polynomial.rs', lines 81:16-81:25 -/
-@[reducible]
-def encoding.polynomial.Poly.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq encoding.polynomial.Poly := {
-}
-
 /-- [spqr::encoding::polynomial::{impl core::cmp::PartialEq<spqr::encoding::polynomial::Poly> for spqr::encoding::polynomial::Poly}::eq]:
     Source: 'src/encoding/polynomial.rs', lines 81:16-81:25
     Visibility: public -/
@@ -6106,6 +6111,13 @@ def encoding.polynomial.Poly.Insts.CoreCmpPartialEqPoly.eq
 def encoding.polynomial.Poly.Insts.CoreCmpPartialEqPoly : core.cmp.PartialEq
   encoding.polynomial.Poly encoding.polynomial.Poly := {
   eq := encoding.polynomial.Poly.Insts.CoreCmpPartialEqPoly.eq
+}
+
+/-- Trait implementation: [spqr::encoding::polynomial::{impl core::marker::StructuralPartialEq for spqr::encoding::polynomial::Poly}]
+    Source: 'src/encoding/polynomial.rs', lines 81:16-81:25 -/
+@[reducible]
+def encoding.polynomial.Poly.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq encoding.polynomial.Poly := {
 }
 
 /-- [spqr::encoding::polynomial::{spqr::encoding::polynomial::Poly}::zero]:
@@ -6331,7 +6343,7 @@ def encoding.polynomial.Poly.lagrange_interpolate_prepare
   let i := Slice.len pts
   let i1 ← i + 1#usize
   let v ←
-    alloc.vec.from_elem encoding.gf.GF16.Insts.CoreCloneClone
+    alloc.vec.from_elem_global encoding.gf.GF16.Insts.CoreCloneClone
       encoding.gf.GF16.ZERO i1
   let offset := Slice.len pts
   let (_, index_mut_back) ←
@@ -7729,7 +7741,7 @@ def encoding.polynomial.PolyEncoder.from_pb
   Result (core.result.Result encoding.polynomial.PolyEncoder
     encoding.polynomial.PolynomialError)
   := do
-  let b ← alloc.vec.Vec.is_empty alloc.alloc.Global pb.pts
+  let b ← alloc.vec.Vec.is_empty pb.pts
   if b
   then
     let i := alloc.vec.Vec.len pb.polys
@@ -7751,7 +7763,7 @@ def encoding.polynomial.PolyEncoder.from_pb
       ok (core.result.Result.Err
         encoding.polynomial.PolynomialError.SerializationInvalid)
   else
-    let b1 ← alloc.vec.Vec.is_empty alloc.alloc.Global pb.polys
+    let b1 ← alloc.vec.Vec.is_empty pb.polys
     if b1
     then
       let i := alloc.vec.Vec.len pb.pts
@@ -7771,7 +7783,7 @@ def encoding.polynomial.PolyEncoder.from_pb
       ok (core.result.Result.Err
         encoding.polynomial.PolynomialError.SerializationInvalid)
 
-/-- [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{impl core::ops::function::FnMut<(usize,), spqr::encoding::polynomial::Poly> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{closure}}::call_mut]:
+/-- [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{impl core::ops::function::FnMut<(usize,), spqr::encoding::polynomial::Poly> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{closure}<'_0>}::call_mut]:
     Source: 'src/encoding/polynomial.rs', lines 659:68-659:85 -/
 def
   encoding.polynomial.PolyEncoder.point_at.closure.Insts.CoreOpsFunctionFnMutTupleUsizePoly.call_mut
@@ -7781,9 +7793,9 @@ def
     encoding.polynomial.PolyEncoder.point_at.closure)
   := do
   let p ← encoding.polynomial.Poly.zero 1#usize
-  ok (p, c)
+  ok (p, ())
 
-/-- [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{impl core::ops::function::FnOnce<(usize,), spqr::encoding::polynomial::Poly> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{closure}}::call_once]:
+/-- [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{impl core::ops::function::FnOnce<(usize,), spqr::encoding::polynomial::Poly> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{closure}<'_0>}::call_once]:
     Source: 'src/encoding/polynomial.rs', lines 659:68-659:85 -/
 def
   encoding.polynomial.PolyEncoder.point_at.closure.Insts.CoreOpsFunctionFnOnceTupleUsizePoly.call_once
@@ -7792,10 +7804,10 @@ def
   := do
   let (p, _) ←
     encoding.polynomial.PolyEncoder.point_at.closure.Insts.CoreOpsFunctionFnMutTupleUsizePoly.call_mut
-      c i
+      () i
   ok p
 
-/-- Trait implementation: [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{impl core::ops::function::FnOnce<(usize,), spqr::encoding::polynomial::Poly> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{closure}}]
+/-- Trait implementation: [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{impl core::ops::function::FnOnce<(usize,), spqr::encoding::polynomial::Poly> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{closure}<'_0>}]
     Source: 'src/encoding/polynomial.rs', lines 659:68-659:85 -/
 @[reducible]
 def
@@ -7806,7 +7818,7 @@ def
     encoding.polynomial.PolyEncoder.point_at.closure.Insts.CoreOpsFunctionFnOnceTupleUsizePoly.call_once
 }
 
-/-- Trait implementation: [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{impl core::ops::function::FnMut<(usize,), spqr::encoding::polynomial::Poly> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{closure}}]
+/-- Trait implementation: [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{impl core::ops::function::FnMut<(usize,), spqr::encoding::polynomial::Poly> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::point_at::{closure}<'_0>}]
     Source: 'src/encoding/polynomial.rs', lines 659:68-659:85 -/
 @[reducible]
 def
@@ -7963,7 +7975,7 @@ def encoding.EncodingError.Insts.CoreConvertFromPolynomialError :
   «from» := encoding.EncodingError.Insts.CoreConvertFromPolynomialError.from
 }
 
-/-- [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{impl core::ops::function::FnMut<(usize,), spqr::encoding::polynomial::Point> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{closure}<'_0>}::call_mut]:
+/-- [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{impl core::ops::function::FnMut<(usize,), spqr::encoding::polynomial::Point> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{closure}<'_0, '_1>}::call_mut]:
     Source: 'src/encoding/polynomial.rs', lines 698:63-700:9 -/
 def
   encoding.polynomial.PolyEncoder.encode_bytes_base.closure.Insts.CoreOpsFunctionFnMutTupleUsizePoint.call_mut
@@ -7977,7 +7989,7 @@ def
   let v := alloc.vec.Vec.with_capacity encoding.gf.GF16 i1
   ok ({ value := v }, c)
 
-/-- [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{impl core::ops::function::FnOnce<(usize,), spqr::encoding::polynomial::Point> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{closure}<'_0>}::call_once]:
+/-- [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{impl core::ops::function::FnOnce<(usize,), spqr::encoding::polynomial::Point> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{closure}<'_0, '_1>}::call_once]:
     Source: 'src/encoding/polynomial.rs', lines 698:63-700:9 -/
 def
   encoding.polynomial.PolyEncoder.encode_bytes_base.closure.Insts.CoreOpsFunctionFnOnceTupleUsizePoint.call_once
@@ -7990,7 +8002,7 @@ def
       c i
   ok p
 
-/-- Trait implementation: [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{impl core::ops::function::FnOnce<(usize,), spqr::encoding::polynomial::Point> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{closure}<'_0>}]
+/-- Trait implementation: [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{impl core::ops::function::FnOnce<(usize,), spqr::encoding::polynomial::Point> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{closure}<'_0, '_1>}]
     Source: 'src/encoding/polynomial.rs', lines 698:63-700:9 -/
 @[reducible]
 def
@@ -8002,7 +8014,7 @@ def
     encoding.polynomial.PolyEncoder.encode_bytes_base.closure.Insts.CoreOpsFunctionFnOnceTupleUsizePoint.call_once
 }
 
-/-- Trait implementation: [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{impl core::ops::function::FnMut<(usize,), spqr::encoding::polynomial::Point> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{closure}<'_0>}]
+/-- Trait implementation: [spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{impl core::ops::function::FnMut<(usize,), spqr::encoding::polynomial::Point> for spqr::encoding::polynomial::{spqr::encoding::polynomial::PolyEncoder}::encode_bytes_base::{closure}<'_0, '_1>}]
     Source: 'src/encoding/polynomial.rs', lines 698:63-700:9 -/
 @[reducible]
 def
@@ -8596,7 +8608,7 @@ def encoding.polynomial.PolyDecoder.from_pb
       { start := 0#usize, «end» := 16#usize } pb.pts_needed pb.pts
       pb.is_complete out_pts
 
-/-- [spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{impl core::ops::function::FnMut<(usize,), core::option::Option<spqr::encoding::polynomial::Poly>> for spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{closure}}::call_mut]:
+/-- [spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{impl core::ops::function::FnMut<(usize,), core::option::Option<spqr::encoding::polynomial::Poly>> for spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{closure}<'_0>}::call_mut]:
     Source: 'src/encoding/polynomial.rs', lines 942:65-942:73 -/
 def
   encoding.polynomial.DecoderPolyDecoder.decoded_message.closure.Insts.CoreOpsFunctionFnMutTupleUsizeOptionPoly.call_mut
@@ -8605,9 +8617,9 @@ def
   Result ((Option encoding.polynomial.Poly) ×
     encoding.polynomial.DecoderPolyDecoder.decoded_message.closure)
   := do
-  ok (none, c)
+  ok (none, ())
 
-/-- [spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{impl core::ops::function::FnOnce<(usize,), core::option::Option<spqr::encoding::polynomial::Poly>> for spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{closure}}::call_once]:
+/-- [spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{impl core::ops::function::FnOnce<(usize,), core::option::Option<spqr::encoding::polynomial::Poly>> for spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{closure}<'_0>}::call_once]:
     Source: 'src/encoding/polynomial.rs', lines 942:65-942:73 -/
 def
   encoding.polynomial.DecoderPolyDecoder.decoded_message.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPoly.call_once
@@ -8617,10 +8629,10 @@ def
   := do
   let (o, _) ←
     encoding.polynomial.DecoderPolyDecoder.decoded_message.closure.Insts.CoreOpsFunctionFnMutTupleUsizeOptionPoly.call_mut
-      c i
+      () i
   ok o
 
-/-- Trait implementation: [spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{impl core::ops::function::FnOnce<(usize,), core::option::Option<spqr::encoding::polynomial::Poly>> for spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{closure}}]
+/-- Trait implementation: [spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{impl core::ops::function::FnOnce<(usize,), core::option::Option<spqr::encoding::polynomial::Poly>> for spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{closure}<'_0>}]
     Source: 'src/encoding/polynomial.rs', lines 942:65-942:73 -/
 @[reducible]
 def
@@ -8632,7 +8644,7 @@ def
     encoding.polynomial.DecoderPolyDecoder.decoded_message.closure.Insts.CoreOpsFunctionFnOnceTupleUsizeOptionPoly.call_once
 }
 
-/-- Trait implementation: [spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{impl core::ops::function::FnMut<(usize,), core::option::Option<spqr::encoding::polynomial::Poly>> for spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{closure}}]
+/-- Trait implementation: [spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{impl core::ops::function::FnMut<(usize,), core::option::Option<spqr::encoding::polynomial::Poly>> for spqr::encoding::polynomial::{impl spqr::encoding::Decoder for spqr::encoding::polynomial::PolyDecoder}::decoded_message::{closure}<'_0>}]
     Source: 'src/encoding/polynomial.rs', lines 942:65-942:73 -/
 @[reducible]
 def
@@ -8957,7 +8969,7 @@ def encoding.EncodingError.Insts.CoreFmtDebug.fmt
     let __self_01 :=
       Dyn.mk _ (core.fmt.DebugShared
         encoding.polynomial.PolynomialError.Insts.CoreFmtDebug) __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "PolynomialError")
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "PolynomialError")
       __self_01
   | encoding.EncodingError.ChunkIndexDecodingError =>
     core.fmt.Formatter.write_str f (toStr "ChunkIndexDecodingError")
@@ -9040,13 +9052,6 @@ def encoding.EncodingError.Insts.CoreMarkerCopy : core.marker.Copy
   cloneInst := encoding.EncodingError.Insts.CoreCloneClone
 }
 
-/-- Trait implementation: [spqr::encoding::{impl core::marker::StructuralPartialEq for spqr::encoding::EncodingError}]
-    Source: 'src/encoding.rs', lines 8:47-8:56 -/
-@[reducible]
-def encoding.EncodingError.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq encoding.EncodingError := {
-}
-
 /-- [spqr::encoding::{impl core::cmp::PartialEq<spqr::encoding::EncodingError> for spqr::encoding::EncodingError}::eq]:
     Source: 'src/encoding.rs', lines 8:47-8:56
     Visibility: public -/
@@ -9078,6 +9083,13 @@ def encoding.EncodingError.Insts.CoreCmpPartialEqEncodingError :
   eq := encoding.EncodingError.Insts.CoreCmpPartialEqEncodingError.eq
 }
 
+/-- Trait implementation: [spqr::encoding::{impl core::marker::StructuralPartialEq for spqr::encoding::EncodingError}]
+    Source: 'src/encoding.rs', lines 8:47-8:56 -/
+@[reducible]
+def encoding.EncodingError.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq encoding.EncodingError := {
+}
+
 /-- [spqr::encoding::{impl core::fmt::Debug for spqr::encoding::Chunk}::fmt]:
     Source: 'src/encoding.rs', lines 24:9-24:14
     Visibility: public -/
@@ -9089,8 +9101,8 @@ def encoding.Chunk.Insts.CoreFmtDebug.fmt
   let dyn1 :=
     Dyn.mk _ (core.fmt.DebugShared (Array.Insts.CoreFmtDebug 32#usize
       core.fmt.DebugU8)) self.data
-  core.fmt.Formatter.debug_struct_field2_finish f (toStr "Chunk") (toStr
-    "index") dyn (toStr "data") dyn1
+  core.fmt.Formatter.debug_struct_field2_finish f (toStr "Chunk index data")
+    dyn dyn1
 
 /-- Trait implementation: [spqr::encoding::{impl core::fmt::Debug for spqr::encoding::Chunk}]
     Source: 'src/encoding.rs', lines 24:9-24:14 -/
@@ -9288,9 +9300,9 @@ def incremental_mlkem768.encaps1
   let (s, to_slice_mut_back) ← lift (Array.to_slice_mut randomness)
   let (rng1, s1) ← rand_1rngRngInst.rand_core_1RngCoreInst.fill_bytes rng s
   let i ← libcrux_ml_kem.mlkem768.incremental.encaps_state_len
-  let state ← alloc.vec.from_elem core.clone.CloneU8 0#u8 i
+  let state ← alloc.vec.from_elem_global core.clone.CloneU8 0#u8 i
   let i1 ← libcrux_ml_kem.constants.SHARED_SECRET_SIZE
-  let ss ← alloc.vec.from_elem core.clone.CloneU8 0#u8 i1
+  let ss ← alloc.vec.from_elem_global core.clone.CloneU8 0#u8 i1
   let s2 ← alloc.vec.Vec.as_slice alloc.alloc.Global hdr
   let randomness1 := to_slice_mut_back s1
   let (s3, deref_mut_back) ← lift (alloc.vec.Vec.deref_mut state)
@@ -9502,13 +9514,6 @@ def incremental_mlkem768.decaps
 def empty_state : Result (alloc.vec.Vec Std.U8) := do
   ok (alloc.vec.Vec.new Std.U8)
 
-/-- Trait implementation: [spqr::{impl core::marker::StructuralPartialEq for spqr::SecretOutput}]
-    Source: 'src/lib.rs', lines 80:9-80:18 -/
-@[reducible]
-def SecretOutput.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq SecretOutput := {
-}
-
 /-- [spqr::{impl core::cmp::PartialEq<spqr::SecretOutput> for spqr::SecretOutput}::eq]:
     Source: 'src/lib.rs', lines 80:9-80:18
     Visibility: public -/
@@ -9544,6 +9549,13 @@ def SecretOutput.Insts.CoreCmpPartialEqSecretOutput : core.cmp.PartialEq
   eq := SecretOutput.Insts.CoreCmpPartialEqSecretOutput.eq
 }
 
+/-- Trait implementation: [spqr::{impl core::marker::StructuralPartialEq for spqr::SecretOutput}]
+    Source: 'src/lib.rs', lines 80:9-80:18 -/
+@[reducible]
+def SecretOutput.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq SecretOutput := {
+}
+
 /-- [spqr::{impl core::fmt::Debug for spqr::SecretOutput}::fmt]:
     Source: 'src/lib.rs', lines 80:20-80:25
     Visibility: public -/
@@ -9557,12 +9569,12 @@ def SecretOutput.Insts.CoreFmtDebug.fmt
     let __self_01 :=
       Dyn.mk _ (core.fmt.DebugShared (core.fmt.DebugVec core.fmt.DebugU8))
         __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Send") __self_01
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Send") __self_01
   | SecretOutput.Recv __self_0 =>
     let __self_01 :=
       Dyn.mk _ (core.fmt.DebugShared (core.fmt.DebugVec core.fmt.DebugU8))
         __self_0
-    core.fmt.Formatter.debug_tuple_field1_finish f (toStr "Recv") __self_01
+    core.fmt.Formatter.debug_struct_field1_finish f (toStr "Recv") __self_01
 
 /-- Trait implementation: [spqr::{impl core::fmt::Debug for spqr::SecretOutput}]
     Source: 'src/lib.rs', lines 80:20-80:25 -/
@@ -10135,7 +10147,7 @@ def Version.DISABLED : proto.pq_ratchet.Version := proto.pq_ratchet.Version.V0
 @[global_simps, irreducible]
 def Version.MAX : proto.pq_ratchet.Version := proto.pq_ratchet.Version.V1
 
-/-- [spqr::decode_state::{impl core::ops::function::FnOnce<(prost::error::DecodeError,), spqr::Error> for spqr::decode_state::{closure}}::call_once]:
+/-- [spqr::decode_state::{impl core::ops::function::FnOnce<(prost::error::DecodeError,), spqr::Error> for spqr::decode_state::{closure}<'_0>}::call_once]:
     Source: 'src/lib.rs', lines 507:46-507:68 -/
 def
   decode_state.closure.Insts.CoreOpsFunctionFnOnceTupleDecodeErrorError.call_once
@@ -10144,7 +10156,7 @@ def
   := do
   ok Error.StateDecode
 
-/-- Trait implementation: [spqr::decode_state::{impl core::ops::function::FnOnce<(prost::error::DecodeError,), spqr::Error> for spqr::decode_state::{closure}}]
+/-- Trait implementation: [spqr::decode_state::{impl core::ops::function::FnOnce<(prost::error::DecodeError,), spqr::Error> for spqr::decode_state::{closure}<'_0>}]
     Source: 'src/lib.rs', lines 507:46-507:68 -/
 @[reducible]
 def decode_state.closure.Insts.CoreOpsFunctionFnOnceTupleDecodeErrorError :
@@ -10160,7 +10172,7 @@ def decode_state
   (s : alloc.vec.Vec Std.U8) :
   Result (core.result.Result proto.pq_ratchet.PqRatchetState Error)
   := do
-  let b ← alloc.vec.Vec.is_empty alloc.alloc.Global s
+  let b ← alloc.vec.Vec.is_empty s
   if b
   then
     ok (core.result.Result.Ok
@@ -10172,7 +10184,7 @@ def decode_state
       decode_state.closure.Insts.CoreOpsFunctionFnOnceTupleDecodeErrorError r
       ()
 
-/-- [spqr::current_version::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::current_version::{closure}}::call_once]:
+/-- [spqr::current_version::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::current_version::{closure}<'_0>}::call_once]:
     Source: 'src/lib.rs', lines 265:59-265:81 -/
 def
   current_version.closure.Insts.CoreOpsFunctionFnOnceTupleUnknownEnumValueError.call_once
@@ -10181,7 +10193,7 @@ def
   := do
   ok Error.StateDecode
 
-/-- Trait implementation: [spqr::current_version::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::current_version::{closure}}]
+/-- Trait implementation: [spqr::current_version::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::current_version::{closure}<'_0>}]
     Source: 'src/lib.rs', lines 265:59-265:81 -/
 @[reducible]
 def
@@ -11944,7 +11956,7 @@ def v1.chunked.states.serialize.States.from_pb
         core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
           v1.chunked.states.States (core.convert.FromSame Error) residual
 
-/-- [spqr::chain_from_version_negotiation::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::chain_from_version_negotiation::{closure}}::call_once]:
+/-- [spqr::chain_from_version_negotiation::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::chain_from_version_negotiation::{closure}<'_0>}::call_once]:
     Source: 'src/lib.rs', lines 343:40-343:62 -/
 def
   chain_from_version_negotiation.closure.Insts.CoreOpsFunctionFnOnceTupleUnknownEnumValueError.call_once
@@ -11954,7 +11966,7 @@ def
   := do
   ok Error.StateDecode
 
-/-- Trait implementation: [spqr::chain_from_version_negotiation::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::chain_from_version_negotiation::{closure}}]
+/-- Trait implementation: [spqr::chain_from_version_negotiation::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::chain_from_version_negotiation::{closure}<'_0>}]
     Source: 'src/lib.rs', lines 343:40-343:62 -/
 @[reducible]
 def
@@ -12058,7 +12070,7 @@ def send
                     let msg ←
                       v1.chunked.states.serialize.Message.serialize val2.msg
                         index
-                    let b1 ← alloc.vec.Vec.is_empty alloc.alloc.Global msg
+                    let b1 ← alloc.vec.Vec.is_empty msg
                     massert (¬ b1)
                     let left_val ←
                       alloc.vec.Vec.index
@@ -12082,8 +12094,7 @@ def send
                                 (proto.pq_ratchet.pq_ratchet_state.Inner.V1
                                 vs))
                         }
-                    let b2 ←
-                      alloc.vec.Vec.is_empty alloc.alloc.Global msg_key
+                    let b2 ← alloc.vec.Vec.is_empty msg_key
                     if b2
                     then
                       ok (core.result.Result.Ok
@@ -12104,7 +12115,7 @@ def send
               else
                 let msg ←
                   v1.chunked.states.serialize.Message.serialize val2.msg 0#u32
-                let b1 ← alloc.vec.Vec.is_empty alloc.alloc.Global msg
+                let b1 ← alloc.vec.Vec.is_empty msg
                 massert (¬ b1)
                 let left_val ←
                   alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
@@ -12125,9 +12136,7 @@ def send
                             (proto.pq_ratchet.pq_ratchet_state.Inner.V1
                             vs))
                     }
-                let b2 ←
-                  alloc.vec.Vec.is_empty alloc.alloc.Global (alloc.vec.Vec.new
-                    Std.U8)
+                let b2 ← alloc.vec.Vec.is_empty (alloc.vec.Vec.new Std.U8)
                 if b2
                 then
                   ok (core.result.Result.Ok { state := v, msg, key := none },
@@ -12155,7 +12164,7 @@ def send
                 let c ← chain.Chain.into_pb ratchet_chain1
                 let msg ←
                   v1.chunked.states.serialize.Message.serialize val2.msg index
-                let b ← alloc.vec.Vec.is_empty alloc.alloc.Global msg
+                let b ← alloc.vec.Vec.is_empty msg
                 massert (¬ b)
                 let left_val ←
                   alloc.vec.Vec.index (core.slice.index.SliceIndexUsizeSlice
@@ -12177,7 +12186,7 @@ def send
                             (proto.pq_ratchet.pq_ratchet_state.Inner.V1
                             vs))
                     }
-                let b1 ← alloc.vec.Vec.is_empty alloc.alloc.Global msg_key
+                let b1 ← alloc.vec.Vec.is_empty msg_key
                 if b1
                 then
                   ok (core.result.Result.Ok { state := v, msg, key := none },
@@ -13025,7 +13034,7 @@ def v1.chunked.states.States.recv
           { key := none, state := (v1.chunked.states.States.KeysUnsampled ku) })
       else ok (core.result.Result.Err (Error.EpochOutOfRange msg.epoch))
 
-/-- [spqr::v1::chunked::states::serialize::{spqr::v1::chunked::states::Message}::deserialize::{impl core::ops::function::FnOnce<(alloc::string::String,), spqr::Error> for spqr::v1::chunked::states::serialize::{spqr::v1::chunked::states::Message}::deserialize::{closure}}::call_once]:
+/-- [spqr::v1::chunked::states::serialize::{spqr::v1::chunked::states::Message}::deserialize::{impl core::ops::function::FnOnce<(alloc::string::String,), spqr::Error> for spqr::v1::chunked::states::serialize::{spqr::v1::chunked::states::Message}::deserialize::{closure}<'_0>}::call_once]:
     Source: 'src/v1/chunked/states/serialize.rs', lines 204:62-204:82 -/
 def
   v1.chunked.states.serialize.Message.deserialize.closure.Insts.CoreOpsFunctionFnOnceTupleStringError.call_once
@@ -13035,7 +13044,7 @@ def
   := do
   ok Error.MsgDecode
 
-/-- Trait implementation: [spqr::v1::chunked::states::serialize::{spqr::v1::chunked::states::Message}::deserialize::{impl core::ops::function::FnOnce<(alloc::string::String,), spqr::Error> for spqr::v1::chunked::states::serialize::{spqr::v1::chunked::states::Message}::deserialize::{closure}}]
+/-- Trait implementation: [spqr::v1::chunked::states::serialize::{spqr::v1::chunked::states::Message}::deserialize::{impl core::ops::function::FnOnce<(alloc::string::String,), spqr::Error> for spqr::v1::chunked::states::serialize::{spqr::v1::chunked::states::Message}::deserialize::{closure}<'_0>}]
     Source: 'src/v1/chunked/states/serialize.rs', lines 204:62-204:82 -/
 @[reducible]
 def
@@ -13271,7 +13280,7 @@ def v1.chunked.states.serialize.Message.deserialize
       core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual
         v1.chunked.states.Message (core.convert.FromSame Error) residual
 
-/-- [spqr::msg_preamble::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), spqr::Error> for spqr::msg_preamble::{closure}}::call_once]:
+/-- [spqr::msg_preamble::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), spqr::Error> for spqr::msg_preamble::{closure}<'a>}::call_once]:
     Source: 'src/lib.rs', lines 584:17-584:37 -/
 def
   msg_preamble.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorError.call_once
@@ -13280,7 +13289,7 @@ def
   := do
   ok Error.MsgDecode
 
-/-- Trait implementation: [spqr::msg_preamble::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), spqr::Error> for spqr::msg_preamble::{closure}}]
+/-- Trait implementation: [spqr::msg_preamble::{impl core::ops::function::FnOnce<(core::num::error::TryFromIntError,), spqr::Error> for spqr::msg_preamble::{closure}<'a>}]
     Source: 'src/lib.rs', lines 584:17-584:37 -/
 @[reducible]
 def msg_preamble.closure.Insts.CoreOpsFunctionFnOnceTupleTryFromIntErrorError :
@@ -13296,7 +13305,7 @@ def msg_preamble
   (msg : alloc.vec.Vec Std.U8) :
   Result (core.result.Result MsgPreamble Error)
   := do
-  let b ← alloc.vec.Vec.is_empty alloc.alloc.Global msg
+  let b ← alloc.vec.Vec.is_empty msg
   if b
   then
     let s ←
@@ -13360,7 +13369,7 @@ def state_version
   | none => ok proto.pq_ratchet.Version.V0
   | some _ => ok proto.pq_ratchet.Version.V1
 
-/-- [spqr::recv::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::recv::{closure}}::call_once]:
+/-- [spqr::recv::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::recv::{closure}<'_0, '_1>}::call_once]:
     Source: 'src/lib.rs', lines 443:52-443:74 -/
 def
   recv.closure.Insts.CoreOpsFunctionFnOnceTupleUnknownEnumValueError.call_once
@@ -13369,7 +13378,7 @@ def
   := do
   ok Error.StateDecode
 
-/-- Trait implementation: [spqr::recv::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::recv::{closure}}]
+/-- Trait implementation: [spqr::recv::{impl core::ops::function::FnOnce<(prost::error::UnknownEnumValue,), spqr::Error> for spqr::recv::{closure}<'_0, '_1>}]
     Source: 'src/lib.rs', lines 443:52-443:74 -/
 @[reducible]
 def recv.closure.Insts.CoreOpsFunctionFnOnceTupleUnknownEnumValueError :
@@ -13429,8 +13438,9 @@ def recv
                 lift (core.cmp.impls.OrdU8.cmp mp.version current_version1)
               match o1 with
               | Ordering.lt =>
+                massert ((¬ (current_version1 > 0#u8)) ||
+                  version_still_negotiating)
                 massert (current_version1 > 0#u8)
-                massert version_still_negotiating
                 let vn ←
                   core.option.Option.expect o (toStr "still negotiating")
                 let r2 ←
@@ -13515,9 +13525,7 @@ def recv
                                           (proto.pq_ratchet.pq_ratchet_state.Inner.V1
                                           vs))
                                     }
-                                let b ←
-                                  alloc.vec.Vec.is_empty alloc.alloc.Global
-                                    val7
+                                let b ← alloc.vec.Vec.is_empty val7
                                 if b
                                 then
                                   ok (core.result.Result.Ok
@@ -13602,8 +13610,7 @@ def recv
                                       (proto.pq_ratchet.pq_ratchet_state.Inner.V1
                                       vs))
                                 }
-                            let b ←
-                              alloc.vec.Vec.is_empty alloc.alloc.Global val5
+                            let b ← alloc.vec.Vec.is_empty val5
                             if b
                             then
                               ok (core.result.Result.Ok
@@ -13661,8 +13668,9 @@ def recv
               lift (core.cmp.impls.OrdU8.cmp mp.version current_version1)
             match o1 with
             | Ordering.lt =>
+              massert ((¬ (current_version1 > 0#u8)) ||
+                version_still_negotiating)
               massert (current_version1 > 0#u8)
-              massert version_still_negotiating
               let vn ←
                 core.option.Option.expect o (toStr "still negotiating")
               let r2 ←
@@ -13744,8 +13752,7 @@ def recv
                                         (proto.pq_ratchet.pq_ratchet_state.Inner.V1
                                         vs))
                                   }
-                              let b ←
-                                alloc.vec.Vec.is_empty alloc.alloc.Global val7
+                              let b ← alloc.vec.Vec.is_empty val7
                               if b
                               then
                                 ok (core.result.Result.Ok
@@ -13828,8 +13835,7 @@ def recv
                                     (proto.pq_ratchet.pq_ratchet_state.Inner.V1
                                     vs))
                               }
-                          let b ←
-                            alloc.vec.Vec.is_empty alloc.alloc.Global val5
+                          let b ← alloc.vec.Vec.is_empty val5
                           if b
                           then
                             ok (core.result.Result.Ok
@@ -13957,13 +13963,6 @@ def serialize.Error.Insts.CoreMarkerCopy : core.marker.Copy serialize.Error
   cloneInst := serialize.Error.Insts.CoreCloneClone
 }
 
-/-- Trait implementation: [spqr::serialize::{impl core::marker::StructuralPartialEq for spqr::serialize::Error}]
-    Source: 'src/serialize.rs', lines 6:47-6:56 -/
-@[reducible]
-def serialize.Error.Insts.CoreMarkerStructuralPartialEq :
-  core.marker.StructuralPartialEq serialize.Error := {
-}
-
 /-- [spqr::serialize::{impl core::cmp::PartialEq<spqr::serialize::Error> for spqr::serialize::Error}::eq]:
     Source: 'src/serialize.rs', lines 6:47-6:56
     Visibility: public -/
@@ -13979,6 +13978,13 @@ def serialize.Error.Insts.CoreCmpPartialEqError.eq
 def serialize.Error.Insts.CoreCmpPartialEqError : core.cmp.PartialEq
   serialize.Error serialize.Error := {
   eq := serialize.Error.Insts.CoreCmpPartialEqError.eq
+}
+
+/-- Trait implementation: [spqr::serialize::{impl core::marker::StructuralPartialEq for spqr::serialize::Error}]
+    Source: 'src/serialize.rs', lines 6:47-6:56 -/
+@[reducible]
+def serialize.Error.Insts.CoreMarkerStructuralPartialEq :
+  core.marker.StructuralPartialEq serialize.Error := {
 }
 
 /-- [spqr::serialize::{impl core::convert::From<spqr::encoding::polynomial::PolynomialError> for spqr::serialize::Error}::from]:

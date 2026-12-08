@@ -59,8 +59,11 @@ theorem decode_state_encode_state_pb (st : proto.pq_ratchet.PqRatchetState)
     (bytes : alloc.vec.Vec U8) (h : encode_state_pb st = ok bytes) (hne : bytes.val ≠ []) :
     decode_state bytes = ok (.Ok st) := by
   unfold decode_state
-  simp only [alloc.vec.Vec.is_empty, alloc.vec.Vec.as_slice, bind_ok, List.isEmpty_iff, hne,
-    ↓reduceIte]
+  have hlen : bytes.length ≠ 0 := by
+    intro h0
+    exact hne (List.length_eq_zero_iff.mp (by simpa [alloc.vec.Vec.length] using h0))
+  simp only [alloc.vec.Vec.is_empty, alloc.vec.Vec.as_slice, bind_ok, hlen, decide_false,
+    Bool.false_eq_true, ↓reduceIte]
   obtain ⟨bytes', h', hdec⟩ := WP.spec_imp_exists (encode_state_pb_spec st)
   obtain rfl := Result.ok_injective (h'.symm.trans h)
   rw [hdec _ (by simp)]
