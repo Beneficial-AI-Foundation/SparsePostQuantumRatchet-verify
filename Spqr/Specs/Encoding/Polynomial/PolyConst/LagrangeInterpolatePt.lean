@@ -79,6 +79,7 @@ theorem body_spec
             denominator1.toGF216 = denominator.toGF216 * (pi.x.toGF216 - pts[j].x.toGF216)) ⦄ := by
   unfold body
   step*
+  all_goals simp_all
 
 /-! # Spec theorem for `PolyConst::lagrange_interpolate_pt`: loop 0
 

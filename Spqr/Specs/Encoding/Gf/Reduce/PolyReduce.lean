@@ -281,9 +281,6 @@ theorem poly_reduce_spec (v : U32) :
       natToBinaryPoly result = (natToBinaryPoly v) %ₘ polyGF2 ⦄ := by
   unfold poly_reduce spqr.encoding.gf.reduce.REDUCE_BYTES
   step*
-  · simp only [Array.length_eq]
-    rw [‹i21.val = (shifted_v &&& 255#usize).val›, UScalar.val_and]
-    exact nat_and_255_lt_256 _
   · have hi1_val : i1.val = v.val >>> 24 := by
       grind [U32.cast_Usize_val_eq]
     have hi1_lt : i1.val < 256 := by

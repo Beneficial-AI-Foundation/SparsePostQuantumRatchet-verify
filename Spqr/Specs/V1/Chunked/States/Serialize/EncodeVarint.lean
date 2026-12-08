@@ -141,13 +141,6 @@ theorem encode_varint_loop_body_spec
     by_cases ha : a < 128#u64
     · simp only [ha, ↓reduceIte]
       step*
-      have hb : byte.val = a.val % 128 := by
-        rw [‹byte = _›]
-        exact cast_and_127_val_eq_mod ‹_›
-      right
-      refine ⟨hlt, by scalar_tac, byte, ‹_›, ?_⟩
-      have halt : a.val < 128 := by scalar_tac
-      omega
     · simp only [ha, ↓reduceIte]
       step*
       have hb : byte.val = a.val % 128 := by

@@ -203,6 +203,7 @@ theorem deserialize_spec_postcond
   step*
   simp only [alloc.vec.Vec.length, alloc.vec.Vec.with_capacity, alloc.vec.Vec.from_val,
     List.length_nil, UScalar.ofNatCore_val_eq, Nat.zero_div]
+  simp_all
 
 /-- **Corollary (defect 16 witness)**: the byte string `Poly::serialize` produces for the zero
 polynomial — the empty slice — is rejected by `Poly::deserialize`. Hence `deserialize` is not a

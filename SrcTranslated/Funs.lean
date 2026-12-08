@@ -5168,8 +5168,7 @@ def encoding.gf.GF16.Insts.CoreFmtDebug.fmt
   Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
   := do
   let dyn := Dyn.mk _ (core.fmt.DebugShared core.fmt.DebugU16) self.value
-  core.fmt.Formatter.debug_struct_field1_finish f (toStr "GF16") (toStr
-    "value") dyn
+  core.fmt.Formatter.debug_struct_field1_finish f (toStr "GF16 value") dyn
 
 /-- Trait implementation: [spqr::encoding::gf::{impl core::fmt::Debug for spqr::encoding::gf::GF16}]
     Source: 'src/encoding/gf.rs', lines 9:37-9:42 -/

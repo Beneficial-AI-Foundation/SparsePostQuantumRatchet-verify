@@ -27,6 +27,15 @@ set_option maxHeartbeats 1000000
 open spqr
 open Spqr.Mlkem
 
+/-- Aeneas dropped its model of `debug_tuple_field1_finish` after `nightly-2026.11.03`
+(aeneas#1602). The extracted code still calls it, so we keep the old model here until the
+crate is extracted again with the new Aeneas. -/
+@[simp]
+def _root_.Aeneas.Std.core.fmt.Formatter.debug_tuple_field1_finish :
+  core.fmt.Formatter → Str → Dyn (fun dyn => core.fmt.Debug dyn) →
+    Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter) :=
+  fun fmt _ _ => .ok (.Ok (), fmt)
+
 /-- [core::iter::traits::iterator::Iterator::map]:
     Source: '/rustc/library/core/src/iter/traits/iterator.rs', lines 831:4-834:34
     Name pattern: [core::iter::traits::iterator::Iterator::map]
@@ -1446,7 +1455,7 @@ Source: '/rustc/library/alloc/src/slice.rs', lines 730:4-730:37).
 Flatten a list of borrowable chunks: borrow each `V` to a `Slice T`, clone its
 elements, and concatenate the results into one element list. -/
 def Slice.concatListAux {T V : Type} (corecloneCloneInst : core.clone.Clone T)
-    (coreborrowBorrowVSliceInst : core.borrow.Borrow V (Slice T)) :
+    (coreborrowBorrowVSliceInst : spqr.core.borrow.Borrow V (Slice T)) :
     List V → Result (List T)
   | [] => ok []
   | v :: vs => do
@@ -1462,7 +1471,7 @@ def Slice.concatListAux {T V : Type} (corecloneCloneInst : core.clone.Clone T)
   "alloc::slice::{alloc::slice::Concat<[@V], @T, alloc::vec::Vec<@T>>}::concat"]
 def Slice.Insts.AllocSliceConcatTVec.concat
   {T : Type} {V : Type} (corecloneCloneInst : core.clone.Clone T)
-  (coreborrowBorrowVSliceInst : core.borrow.Borrow V (Slice T)) :
+  (coreborrowBorrowVSliceInst : spqr.core.borrow.Borrow V (Slice T)) :
   Slice V → Result (alloc.vec.Vec T) :=
   fun sv => do
     let l ← Slice.concatListAux corecloneCloneInst coreborrowBorrowVSliceInst sv.val
@@ -1474,7 +1483,7 @@ contents are definitional in the `Borrow`/`Clone` instances. -/
 @[simp]
 theorem Slice.Insts.AllocSliceConcatTVec.concat_eq
     {T V : Type} (corecloneCloneInst : core.clone.Clone T)
-    (coreborrowBorrowVSliceInst : core.borrow.Borrow V (Slice T)) (sv : Slice V) :
+    (coreborrowBorrowVSliceInst : spqr.core.borrow.Borrow V (Slice T)) (sv : Slice V) :
     Slice.Insts.AllocSliceConcatTVec.concat corecloneCloneInst
         coreborrowBorrowVSliceInst sv =
       (do
@@ -1493,7 +1502,7 @@ theorem Slice.Insts.AllocSliceConcatTVec.concat_shared_id_spec
     Slice.Insts.AllocSliceConcatTVec.concat corecloneCloneInst
         { borrow := Shared0T.Insts.CoreBorrowBorrow.borrow } sv ⦃ (v : alloc.vec.Vec T) =>
       v.val = (sv.val.map (·.val)).flatten ⦄ := by
-  set b : core.borrow.Borrow (Slice T) (Slice T) :=
+  set b : spqr.core.borrow.Borrow (Slice T) (Slice T) :=
     { borrow := Shared0T.Insts.CoreBorrowBorrow.borrow }
   have h : ∀ l, Slice.concatListAux corecloneCloneInst b l ⦃ r =>
       r = (l.map (·.val)).flatten ⦄ := by
