@@ -9266,8 +9266,8 @@ def incremental_mlkem768.ek_matches_header
     Visibility: public -/
 def incremental_mlkem768.generate
   {R : Type _} (rand_1rngRngInst : rand_1.rng.Rng R) (rand_core_1CryptoRngInst
-  : rand_core_1.CryptoRng R) (rng : R) :
-  Result (incremental_mlkem768.Keys × R)
+  : rand_core.CryptoRng R) (rng : R) :
+  ITree (RustEffect ⊕ₑ ChoiceEffect) (incremental_mlkem768.Keys × R)
   := do
   let randomness := Array.repeat 64#usize 0#u8
   let (s, to_slice_mut_back) ← lift (Array.to_slice_mut randomness)
@@ -9292,9 +9292,9 @@ def incremental_mlkem768.generate
     Visibility: public -/
 def incremental_mlkem768.encaps1
   {R : Type _} (rand_1rngRngInst : rand_1.rng.Rng R) (rand_core_1CryptoRngInst
-  : rand_core_1.CryptoRng R) (hdr : alloc.vec.Vec Std.U8) (rng : R) :
-  Result (((alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec
-    Std.U8)) × R)
+  : rand_core.CryptoRng R) (hdr : alloc.vec.Vec Std.U8) (rng : R) :
+  ITree (RustEffect ⊕ₑ ChoiceEffect) (((alloc.vec.Vec Std.U8) ×
+    (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)) × R)
   := do
   let randomness := Array.repeat 32#usize 0#u8
   let (s, to_slice_mut_back) ← lift (Array.to_slice_mut randomness)
@@ -10318,10 +10318,10 @@ def v1.chunked.send_ek.KeysUnsampled.epoch
     Visibility: public -/
 def v1.unchunked.send_ek.KeysUnsampled.send_header
   {R : Type _} (rand_1rngRngInst : rand_1.rng.Rng R) (rand_core_1CryptoRngInst
-  : rand_core_1.CryptoRng R) (self : v1.unchunked.send_ek.KeysUnsampled)
+  : rand_core.CryptoRng R) (self : v1.unchunked.send_ek.KeysUnsampled)
   (rng : R) :
-  Result ((v1.unchunked.send_ek.HeaderSent × (alloc.vec.Vec Std.U8) ×
-    (alloc.vec.Vec Std.U8)) × R)
+  ITree (RustEffect ⊕ₑ ChoiceEffect) ((v1.unchunked.send_ek.HeaderSent ×
+    (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)) × R)
   := do
   let (keys, rng1) ←
     incremental_mlkem768.generate rand_1rngRngInst rand_core_1CryptoRngInst rng
@@ -10336,9 +10336,10 @@ def v1.unchunked.send_ek.KeysUnsampled.send_header
     Visibility: public -/
 def v1.chunked.send_ek.KeysUnsampled.send_hdr_chunk
   {R : Type _} (rand_1rngRngInst : rand_1.rng.Rng R) (rand_core_1CryptoRngInst
-  : rand_core_1.CryptoRng R) (self : v1.chunked.send_ek.KeysUnsampled)
+  : rand_core.CryptoRng R) (self : v1.chunked.send_ek.KeysUnsampled) 
   (rng : R) :
-  Result ((v1.chunked.send_ek.KeysSampled × encoding.Chunk) × R)
+  ITree (RustEffect ⊕ₑ ChoiceEffect) ((v1.chunked.send_ek.KeysSampled ×
+    encoding.Chunk) × R)
   := do
   let ((uc, to_send, mac), rng1) ←
     v1.unchunked.send_ek.KeysUnsampled.send_header rand_1rngRngInst
@@ -10431,10 +10432,10 @@ def v1.chunked.send_ct.HeaderReceived.epoch
     Visibility: public -/
 def v1.unchunked.send_ct.HeaderReceived.send_ct1
   {R : Type _} (rand_1rngRngInst : rand_1.rng.Rng R) (rand_core_1CryptoRngInst
-  : rand_core_1.CryptoRng R) (self : v1.unchunked.send_ct.HeaderReceived)
+  : rand_core.CryptoRng R) (self : v1.unchunked.send_ct.HeaderReceived)
   (rng : R) :
-  Result ((v1.unchunked.send_ct.Ct1Sent × (alloc.vec.Vec Std.U8) ×
-    EpochSecret) × R)
+  ITree (RustEffect ⊕ₑ ChoiceEffect) ((v1.unchunked.send_ct.Ct1Sent ×
+    (alloc.vec.Vec Std.U8) × EpochSecret) × R)
   := do
   let ((ct1, es, secret), rng1) ←
     incremental_mlkem768.encaps1 rand_1rngRngInst rand_core_1CryptoRngInst
@@ -10469,10 +10470,10 @@ def v1.unchunked.send_ct.HeaderReceived.send_ct1
     Visibility: public -/
 def v1.chunked.send_ct.HeaderReceived.send_ct1_chunk
   {R : Type _} (rand_1rngRngInst : rand_1.rng.Rng R) (rand_core_1CryptoRngInst
-  : rand_core_1.CryptoRng R) (self : v1.chunked.send_ct.HeaderReceived)
+  : rand_core.CryptoRng R) (self : v1.chunked.send_ct.HeaderReceived) 
   (rng : R) :
-  Result ((v1.chunked.send_ct.Ct1Sampled × encoding.Chunk × EpochSecret) ×
-    R)
+  ITree (RustEffect ⊕ₑ ChoiceEffect) ((v1.chunked.send_ct.Ct1Sampled ×
+    encoding.Chunk × EpochSecret) × R)
   := do
   let ((uc, ct1, epoch_secret), rng1) ←
     v1.unchunked.send_ct.HeaderReceived.send_ct1 rand_1rngRngInst
@@ -10500,8 +10501,9 @@ def v1.chunked.send_ct.NoHeaderReceived.epoch
     Source: 'src/v1/chunked/states.rs', lines 115:4-273:5 -/
 def v1.chunked.states.States.send
   {R : Type _} (rand_1rngRngInst : rand_1.rng.Rng R) (rand_core_1CryptoRngInst
-  : rand_core_1.CryptoRng R) (self : v1.chunked.states.States) (rng : R) :
-  Result ((core.result.Result v1.chunked.states.Send Error) × R)
+  : rand_core.CryptoRng R) (self : v1.chunked.states.States) (rng : R) :
+  ITree (RustEffect ⊕ₑ ChoiceEffect) ((core.result.Result
+    v1.chunked.states.Send Error) × R)
   := do
   match self with
   | v1.chunked.states.States.KeysUnsampled state =>
@@ -12011,8 +12013,8 @@ def chain_from_version_negotiation
     Visibility: public -/
 def send
   {R : Type _} (rand_1rngRngInst : rand_1.rng.Rng R) (rand_core_1CryptoRngInst
-  : rand_core_1.CryptoRng R) (state : alloc.vec.Vec Std.U8) (rng : R) :
-  Result ((core.result.Result Send Error) × R)
+  : rand_core.CryptoRng R) (state : alloc.vec.Vec Std.U8) (rng : R) :
+  ITree (RustEffect ⊕ₑ ChoiceEffect) ((core.result.Result Send Error) × R)
   := do
   let r ← decode_state state
   let cf ← core.result.Result.Insts.CoreOpsTry.branch r

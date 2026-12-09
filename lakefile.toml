@@ -15,9 +15,9 @@ maxRecDepth = 10000
 
 [[require]]
 name = "aeneas"
-git = "https://github.com/AeneasVerif/aeneas.git"
+git = "https://github.com/Beneficial-AI-Foundation/aeneas.git"
 subDir = "backends/lean"
-rev = "bdd300bddcc9704c6c46273d38478ed30af1c5f3"
+rev = "marco/choice-effect"
 
 # Slightly modified copy of Mathlib's header linter (`linter.style.headerAlt`).  Pending the upstream
 # PR which adds a config option and then this will be removed from here.

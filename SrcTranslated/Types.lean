@@ -164,31 +164,13 @@ structure libcrux_ml_kem.ind_cca.incremental.types.Ciphertext2 (LEN :
 @[reducible, rust_type "prost::error::UnknownEnumValue"]
 def prost.error.UnknownEnumValue := Std.I32
 
-/-- Trait declaration: [rand_core#1::RngCore]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.3/src/lib.rs', lines 130:0-130:17
-    Name pattern: [rand_core#1::RngCore]
-    Visibility: public -/
-@[rust_trait "rand_core#1::RngCore"]
-structure rand_core_1.RngCore (Self : Type _) where
-  next_u32 : Self → Result (Std.U32 × Self)
-  next_u64 : Self → Result (Std.U64 × Self)
-  fill_bytes : Self → Slice Std.U8 → Result (Self × (Slice Std.U8))
-
 /-- Trait declaration: [rand#1::rng::Rng]
     Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.9.1/src/rng.rs', lines 58:0-58:22
     Name pattern: [rand#1::rng::Rng]
     Visibility: public -/
 @[rust_trait "rand#1::rng::Rng" (parentClauses := ["rand_core_1RngCoreInst"])]
 structure rand_1.rng.Rng (Self : Type _) where
-  rand_core_1RngCoreInst : rand_core_1.RngCore Self
-
-/-- Trait declaration: [rand_core#1::CryptoRng]
-    Source: '/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.3/src/lib.rs', lines 204:0-204:28
-    Name pattern: [rand_core#1::CryptoRng]
-    Visibility: public -/
-@[rust_trait "rand_core#1::CryptoRng" (parentClauses := ["RngCoreInst"])]
-structure rand_core_1.CryptoRng (Self : Type _) where
-  RngCoreInst : rand_core_1.RngCore Self
+  rand_core_1RngCoreInst : rand_core.RngCore Self
 
 /-- [spqr::proto::pq_ratchet::PolynomialEncoder]
     Source: 'generated/signal.proto.pq_ratchet.rs', lines 3:0-13:1
