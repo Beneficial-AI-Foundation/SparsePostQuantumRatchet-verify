@@ -75,13 +75,13 @@ structure CodeAgrees (P : CodePrims) : Prop where
   message : ∀ (d : encoding.polynomial.PolyDecoder) (m : Option (alloc.vec.Vec Std.U8)),
     encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder.decoded_message d = ok m →
     P.message d = m.map (·.val)
-  keyGen : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (rng rng' : R)
+  keyGen : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R) (rng rng' : R)
     (k : incremental_mlkem768.Keys),
-    incremental_mlkem768.generate i₁ i₂ rng = ok (k, rng') →
+    incremental_mlkem768.generate i₁ i₂ rng ⇓ (k, rng') →
     ∃ r, P.keyGen r = (k.dk.val, k.hdr.val, k.ek.val)
-  encaps1 : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (rng rng' : R)
+  encaps1 : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R) (rng rng' : R)
     (hdr ct1 es ss : alloc.vec.Vec Std.U8),
-    incremental_mlkem768.encaps1 i₁ i₂ hdr rng = ok ((ct1, es, ss), rng') →
+    incremental_mlkem768.encaps1 i₁ i₂ hdr rng ⇓ ((ct1, es, ss), rng') →
     ∃ r, P.encaps1 hdr.val r = (es.val, ct1.val, ss.val)
   encaps2 : ∀ (ek es ct2 : alloc.vec.Vec Std.U8) (hdr : Bytes),
     incremental_mlkem768.encaps2 ek es = ok ct2 → P.encaps2 es.val hdr ek.val = ct2.val

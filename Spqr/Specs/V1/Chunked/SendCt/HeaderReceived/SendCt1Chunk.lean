@@ -112,15 +112,14 @@ The proof unfolds `send_ct1_chunk`, applies `send_ct1_spec`, then `encode_bytes_
 
 **Source**: spqr/src/v1/chunked/send_ct.rs (lines 123:4-142:5)
 -/
-@[step]
 theorem send_ct1_chunk_spec {R : Type} (rngInst : rand_1.rng.Rng R)
-    (cryptoInst : rand_core_1.CryptoRng R) (self : HeaderReceived) (rng : R)
+    (cryptoInst : rand_core.CryptoRng R) (self : HeaderReceived) (rng : R)
     (h_hdr : self.uc.hdr.length = 64)
     (h_fill : ∀ (r : R) (s : Slice U8),
-      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ fun _ => True ⦄)
+      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ _ => True ⦄)
     (h_root : self.uc.auth.root_key.length + 32 ≤ Usize.max) :
     send_ct1_chunk rngInst cryptoInst self rng ⦃
-      (result : (v1.chunked.send_ct.Ct1Sampled × encoding.Chunk × EpochSecret) × R) =>
+        (result : (v1.chunked.send_ct.Ct1Sampled × encoding.Chunk × EpochSecret) × R) =>
       let st := result.1.1
       let chunk := result.1.2.1
       let es := result.1.2.2
@@ -175,9 +174,14 @@ theorem send_ct1_chunk_spec {R : Type} (rngInst : rand_1.rng.Rng R)
             PolyEncoder.chunkWord chunk.data j =
               (polys'[j]!).toGF216Poly.eval (Nat.toGF216 0))))) ⦄ := by
   unfold send_ct1_chunk
-  step with v1.unchunked.send_ct.HeaderReceived.send_ct1_spec rngInst cryptoInst self.uc rng
-    h_hdr h_fill h_root
+  refine Choice.spec_bind (v1.unchunked.send_ct.HeaderReceived.send_ct1_spec rngInst cryptoInst
+    self.uc rng h_hdr h_fill h_root) ?_
+  rintro ⟨⟨uc, ct1, epoch_secret⟩, rng1⟩ hr
+  dsimp only at hr
+  obtain ⟨uc_post, uc_post1, ct1_post, uc_post2, «Fips203.Refinement.encapsStateSize_post»,
+    uc_post3, uc_post4, ⟨m, uc_post5, uc_post6, uc_post7⟩, uc_post8, uc_post9, uc_post10⟩ := hr
   -- `step` applies `encode_bytes_spec`; its side-conditions follow from `ct1.length = 960`
+  simp only [Std.uncurry_apply_pair]
   step
   have h_len : (alloc.vec.Vec.deref ct1).length = 960 := by
     simp only [Slice.length, alloc.vec.Vec.deref_val]; omega
@@ -197,7 +201,8 @@ theorem send_ct1_chunk_spec {R : Type} (rngInst : rand_1.rng.Rng R)
         simpa using this
       step with core.result.Result.expect_ok_spec
       subst sending_ct1_post
-      step with PolyEncoder.Insts.SpqrEncodingEncoder.next_chunk_spec ⟨idx, EncoderState.Points pts⟩
+      step with PolyEncoder.Insts.SpqrEncodingEncoder.next_chunk_spec ⟨idx,
+        EncoderState.Points pts⟩
         (by
           intro pts' hpts j hj
           simp only [EncoderState.Points.injEq] at hpts

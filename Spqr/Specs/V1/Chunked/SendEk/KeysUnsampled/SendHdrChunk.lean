@@ -87,15 +87,14 @@ point-vector exactly `3` values — an admissible interpolation size), unwraps v
 
 **Source**: spqr/src/v1/chunked/send_ek.rs (lines 59:4-66:5)
 -/
-@[step]
 theorem send_hdr_chunk_spec {R : Type} (rngInst : rand_1.rng.Rng R)
-    (cryptoInst : rand_core_1.CryptoRng R)
+    (cryptoInst : rand_core.CryptoRng R)
     (self : KeysUnsampled) (rng : R)
     (h_fill : ∀ (r : R) (s : Slice U8),
-      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ fun _ => True ⦄)
+      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ _ => True ⦄)
     (h_key : self.uc.auth.mac_key.length ≤ U32.max) :
     send_hdr_chunk rngInst cryptoInst self rng ⦃
-      (((state, chunk), _rng1) : (v1.chunked.send_ek.KeysSampled × encoding.Chunk) × R) =>
+        (((state, chunk), _rng1) : (v1.chunked.send_ek.KeysSampled × encoding.Chunk) × R) =>
       -- Unchunked `HeaderSent` facts inherited from `send_header_spec`
       state.uc.epoch = self.uc.epoch ∧
       state.uc.auth = self.uc.auth ∧
@@ -139,9 +138,12 @@ theorem send_hdr_chunk_spec {R : Type} (rngInst : rand_1.rng.Rng R)
               PolyEncoder.chunkWord chunk.data j =
                 (polys'[j]!).toGF216Poly.eval (Nat.toGF216 0))))) ⦄ := by
   unfold send_hdr_chunk
-  step with v1.unchunked.send_ek.KeysUnsampled.send_header_spec rngInst cryptoInst self.uc rng
-    h_fill h_key as ⟨uc, hdr, mac, rng1, h_epoch, h_auth, h_hdr, h_mac, h_ek, h_dk, seed,
-      h_seed_dk, h_seed_ek, _, h_ek_slice, h_hdr_slice, h_mac_hdr, _⟩
+  refine Choice.spec_bind (v1.unchunked.send_ek.KeysUnsampled.send_header_spec rngInst
+    cryptoInst self.uc rng h_fill h_key) ?_
+  rintro ⟨⟨uc, hdr, mac⟩, rng1⟩ hr
+  dsimp only at hr
+  obtain ⟨h_epoch, h_auth, h_hdr, h_mac, h_ek, h_dk, ⟨seed, h_seed_dk, h_seed_ek, _⟩,
+    h_ek_slice, h_hdr_slice, h_mac_hdr, _⟩ := hr
   have h_hdr_len : hdr.val.length = 64 := by
     simp only [alloc.vec.Vec.length] at h_hdr; rw [h_hdr]; decide
   have h_mac_len : mac.val.length = 32 := by
@@ -171,7 +173,8 @@ theorem send_hdr_chunk_spec {R : Type} (rngInst : rand_1.rng.Rng R)
         simpa using this
       step with core.result.Result.expect_ok_spec as ⟨sending_hdr, h_sending⟩
       subst h_sending
-      step with PolyEncoder.Insts.SpqrEncodingEncoder.next_chunk_spec ⟨idx, EncoderState.Points pts⟩
+      step with PolyEncoder.Insts.SpqrEncodingEncoder.next_chunk_spec ⟨idx,
+        EncoderState.Points pts⟩
         (by
           intro pts' hpts j hj
           simp only [EncoderState.Points.injEq] at hpts
@@ -184,6 +187,7 @@ theorem send_hdr_chunk_spec {R : Type} (rngInst : rand_1.rng.Rng R)
       have h0 : (0#u32).val = 0 := rfl
       simp only [h_idx, h0, PolyEncoder.wireIndex, Nat.zero_mod] at h_index h_idx1 h_state
       have h_idx1' : sending_hdr1.idx.val = 1 := by rw [h_idx1]; scalar_tac
+      step*
       refine ⟨h_epoch, h_auth, h_ek, h_dk, ⟨seed, h_seed_dk, h_seed_ek⟩, h_ek_slice, h_index,
         h_chunk_len, h_idx1', hdr, mac, h_hdr, h_mac, h_hdr_slice, h_mac_hdr, pts, h_lens3, ?_, ?_⟩
       · intro j hj k hk

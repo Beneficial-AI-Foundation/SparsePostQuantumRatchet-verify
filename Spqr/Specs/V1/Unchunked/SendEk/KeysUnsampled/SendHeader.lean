@@ -40,9 +40,6 @@ private theorem mac_hdr_spec_refl :
 attribute [local step] mac_hdr_spec_refl
 attribute [-step] authenticator.Authenticator.mac_hdr_spec
 
--- Register `generate_spec` locally so `step*` can discharge the `generate` call.
-attribute [local step] incremental_mlkem768.generate_spec
-
 open List core.num.U64 authenticator.Authenticator
   libcrux_ml_kem.mlkem768.incremental Spqr.Mlkem in
 /-- **Spec theorem for `spqr.v1.unchunked.send_ek.KeysUnsampled.send_header`**:
@@ -52,22 +49,25 @@ and returns `(HeaderSent, hdr, mac, rng1)`. Postcondition preserves `epoch`/`aut
 correct lengths (hdr=64, mac=32, ek=1152, dk=2400), FIPS 203 seed semantics, slice relations,
 and the `mac_hdr … = ok mac` equation needed by `verify_hdr_spec`.
 
+`send_header` uses the generator, so it may make choices: the spec is a `Choice.spec`, which
+holds whatever the generator chooses.
+
 Requires panic-free `fill_bytes` (`h_fill`) and `mac_key.length ≤ U32.max` (`h_key`).
 The `hdr.length + 41 ≤ U32.max` side condition is discharged automatically.
 
-Proof: unfold + `step*`, then `scalar_tac` for the MAC side condition and `Slice.ext` for
+Proof: unfold, the spec of `generate`, one `step`, then `scalar_tac` for the MAC side
+condition and `Slice.ext` for
 the final HMAC equation.
 
 **Source**: spqr/src/v1/unchunked/send_ek.rs (lines 84:4-100:5)
 -/
-@[step]
 theorem send_header_spec {R : Type} (rngInst : rand_1.rng.Rng R)
-    (cryptoInst : rand_core_1.CryptoRng R) (self : KeysUnsampled) (rng : R)
+    (cryptoInst : rand_core.CryptoRng R) (self : KeysUnsampled) (rng : R)
     (h_fill : ∀ (r : R) (s : Slice U8),
-      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ fun _ => True ⦄)
+      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ _ => True ⦄)
       (h_key : self.auth.mac_key.length ≤ U32.max) :
     send_header rngInst cryptoInst self rng ⦃
-      (result : (HeaderSent × alloc.vec.Vec U8 × alloc.vec.Vec U8) × R) =>
+        (result : (HeaderSent × alloc.vec.Vec U8 × alloc.vec.Vec U8) × R) =>
       let state := result.1.1
       let hdr := result.1.2.1
       let mac := result.1.2.2
@@ -89,7 +89,11 @@ theorem send_header_spec {R : Type} (rngInst : rand_1.rng.Rng R)
       ∀ data : Slice U8, data.val = MAC_HDR_LABEL ++ to_be_bytes self.epoch ++ hdr.val →
         libcrux_hmac.hmac .Sha256 self.auth.mac_key.deref data (some MACSIZE) = ok mac ⦄ := by
   unfold send_header
-  step*
+  refine Choice.spec_bind (incremental_mlkem768.generate_spec rngInst cryptoInst rng h_fill) ?_
+  rintro ⟨keys, rng1⟩ ⟨⟨seed, keys_post, keys_post1, keys_post2⟩, h1, h2, h3, h4, h5⟩
+  dsimp only at keys_post keys_post1 keys_post2 h1 h2 h3 h4 h5 ⊢
+  simp only [Std.uncurry_apply_pair]
+  step
   · have hhdr : headerBytes = 64 := by decide
     have : (keys.hdr.deref).length = 64 := by
       rw [alloc.vec.Vec.deref_length, ‹keys.hdr.length = headerBytes›, hhdr]
@@ -97,7 +101,7 @@ theorem send_header_spec {R : Type} (rngInst : rand_1.rng.Rng R)
       Slice.length, alloc.vec.Vec.deref_val, Nat.reduceAdd, ge_iff_le, Nat.reduceMul]
     scalar_tac
   · and_intros
-    all_goals try (first | assumption | exact ⟨seed, keys_post, keys_post1, keys_post2⟩)
+    all_goals try (first | rfl | assumption | exact ⟨seed, keys_post, keys_post1, keys_post2⟩)
     intro data h_data
     convert mac_post1
     apply Slice.ext; simp [h_data]

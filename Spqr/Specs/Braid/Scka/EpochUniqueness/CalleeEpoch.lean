@@ -45,16 +45,28 @@ namespace spqr.v1.chunked.states.epoch_uniqueness
 /-! ## `send` callees -/
 
 theorem KeysUnsampled_send_hdr_chunk_epoch {R : Type} (i₁ : rand_1.rng.Rng R)
-    (i₂ : rand_core_1.CryptoRng R) (self : v1.chunked.send_ek.KeysUnsampled) (rng : R)
+    (i₂ : rand_core.CryptoRng R) (self : v1.chunked.send_ek.KeysUnsampled) (rng : R)
     {r : (v1.chunked.send_ek.KeysSampled × encoding.Chunk) × R}
-    (h : v1.chunked.send_ek.KeysUnsampled.send_hdr_chunk i₁ i₂ self rng = ok r) :
+    (h : v1.chunked.send_ek.KeysUnsampled.send_hdr_chunk i₁ i₂ self rng ⇓ r) :
     r.1.1.uc.epoch = self.uc.epoch := by
-  simp only [v1.chunked.send_ek.KeysUnsampled.send_hdr_chunk,
-      v1.unchunked.send_ek.KeysUnsampled.send_header, Std.bind_assoc, bind_eq_ok, Prod.exists,
-      uncurry_apply_pair, ok.injEq, exists_and_right, Prod.mk.injEq, and_assoc, ↓existsAndEq,
-      true_and, exists_and_left] at h
-  obtain ⟨_, _, -, _, -, _, -, _, -, _, -, _, _, -, rfl⟩ := h
-  rfl
+  simp only [v1.chunked.send_ek.KeysUnsampled.send_hdr_chunk, Choice.outcome_bind,
+    Choice.uncurry_eq] at h
+  obtain ⟨⟨⟨uc, _, _⟩, _⟩, hs, h⟩ := h
+  -- `send_header` returns the epoch of its input
+  have huc : uc.epoch = self.uc.epoch := by
+    simp only [v1.unchunked.send_ek.KeysUnsampled.send_header, Choice.outcome_bind,
+      Choice.uncurry_eq] at hs
+    obtain ⟨⟨_, _⟩, -, hs⟩ := hs
+    dsimp only at hs
+    obtain ⟨_, -, hs⟩ := hs
+    simp only [Choice.outcome_pure, Prod.mk.injEq] at hs
+    obtain ⟨⟨rfl, -, -⟩, -⟩ := hs
+    rfl
+  dsimp only at h
+  obtain ⟨_, -, _, -, _, -, _, -, h⟩ := h
+  simp only [Choice.outcome_pure] at h
+  subst h
+  exact huc
 
 theorem KeysSampled_send_hdr_chunk_epoch (self : v1.chunked.send_ek.KeysSampled)
     {r : v1.chunked.send_ek.KeysSampled × encoding.Chunk}
@@ -83,21 +95,21 @@ theorem Ct1Received_send_ek_chunk_epoch (self : v1.chunked.send_ek.Ct1Received)
   obtain ⟨_, _, -, rfl⟩ := h
   rfl
 
-/-- If `send_ct1_chunk` returns, the new state and the emitted key both carry the input
-epoch. This is transition (7) of the ML-KEM Braid spec, §2.5, marked in
-*HeaderReceived.Send* on p. 18. -/
+/-- If `send_ct1_chunk` returns `r` (for some choices of the generator), the new state and the
+emitted key both carry the input epoch. This is transition (7) of the ML-KEM Braid spec, §2.5,
+marked in *HeaderReceived.Send* on p. 18. -/
 theorem HeaderReceived_send_ct1_chunk_epoch {R : Type} (i₁ : rand_1.rng.Rng R)
-    (i₂ : rand_core_1.CryptoRng R) (self : v1.chunked.send_ct.HeaderReceived) (rng : R)
+    (i₂ : rand_core.CryptoRng R) (self : v1.chunked.send_ct.HeaderReceived) (rng : R)
     {r : (v1.chunked.send_ct.Ct1Sampled × encoding.Chunk × EpochSecret) × R}
-    (h : v1.chunked.send_ct.HeaderReceived.send_ct1_chunk i₁ i₂ self rng = ok r) :
+    (h : v1.chunked.send_ct.HeaderReceived.send_ct1_chunk i₁ i₂ self rng ⇓ r) :
     r.1.1.uc.epoch = self.uc.epoch ∧ r.1.2.2.epoch = self.uc.epoch := by
-  simp only [v1.chunked.send_ct.HeaderReceived.send_ct1_chunk, bind_eq_ok] at h
+  simp only [v1.chunked.send_ct.HeaderReceived.send_ct1_chunk, Choice.outcome_bind,
+    Choice.uncurry_eq] at h
   obtain ⟨⟨⟨_, _, _⟩, _⟩, hs, h⟩ := h
   obtain ⟨h1, h2⟩ := HeaderReceived_send_ct1_epoch i₁ i₂ _ rng hs
-  obtain ⟨_, -, h⟩ := bind_eq_ok.1 h
-  obtain ⟨_, -, h⟩ := bind_eq_ok.1 h
-  obtain ⟨⟨_, _⟩, -, h⟩ := bind_eq_ok.1 h
-  simp only [uncurry_apply_pair, ok.injEq] at h
+  dsimp only at h
+  obtain ⟨_, -, _, -, _, -, h⟩ := h
+  simp only [Choice.outcome_pure] at h
   subst h
   exact ⟨h1, h2⟩
 

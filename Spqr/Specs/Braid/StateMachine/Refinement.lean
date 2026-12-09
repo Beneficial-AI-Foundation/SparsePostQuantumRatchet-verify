@@ -401,43 +401,40 @@ theorem recv_ct1_ack_ok (P : CodePrims) (hP : CodeAgrees P) (st : send_ct.EkRece
   obtain ⟨rfl, rfl⟩ := ct2_encoder_ok P hP _ _ _ _ _ hdr h1 h2
   simp only [Refines, and_self]
 
-/-- Assume `CodeAgrees P` and `Refines (.KeysUnsampled s) σ`. If `States::send` succeeds on
+/-- Assume `CodeAgrees P` and `Refines (.KeysUnsampled s) σ`. If `States::send` can succeed on
 `.KeysUnsampled s`, then `generate` on `rng` returns some `keys`, and for every `r` with
 `P.keyGen r = (keys.dk.val, keys.hdr.val, keys.ek.val)` the model's `Send()` on `σ` with
 randomness `r` gives a related state, the code's message under `absMsg` and the code's key under
 `absKey`. -/
 theorem send_keysUnsampled_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type}
-    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (s : send_ek.KeysUnsampled)
+    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R) (s : send_ek.KeysUnsampled)
     (σ : State _ _) (h : Refines (.KeysUnsampled s) σ) (rng rng' : R) (out : Send)
-    (hs : States.send i₁ i₂ (.KeysUnsampled s) rng = ok (.Ok out, rng')) :
+    (hs : States.send i₁ i₂ (.KeysUnsampled s) rng ⇓ (.Ok out, rng')) :
     ∃ (keys : incremental_mlkem768.Keys) (rk : R),
-      incremental_mlkem768.generate i₁ i₂ rng = ok (keys, rk) ∧
+      incremental_mlkem768.generate i₁ i₂ rng ⇓ (keys, rk) ∧
       ∀ r, P.keyGen r = (keys.dk.val, keys.hdr.val, keys.ek.val) →
         Refines out.state (BraidModel.send P σ r).1 ∧
         absMsg out.msg = (BraidModel.send P σ r).2.1 ∧
         out.key.map absKey = (BraidModel.send P σ r).2.2 := by
   cases σ <;> simp only [Refines] at h
   case keysUnsampled e a =>
-    simp only [States.send, Result.bind_eq_ok] at hs
+    simp only [States.send, Choice.outcome_bind, Choice.uncurry_eq, Choice.outcome_toChoice] at hs
     obtain ⟨rfl, rfl⟩ := h
     obtain ⟨ep, hep, ⟨⟨s1, c⟩, rng1⟩, hc, hout⟩ := hs
     simp only [send_ek.KeysUnsampled.epoch, Result.ok.injEq] at hep; subst hep
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq,
+    simp only [Choice.outcome_pure, Prod.mk.injEq,
         core.result.Result.Ok.injEq] at hout; obtain ⟨rfl, -⟩ := hout
     simp only [send_ek.KeysUnsampled.send_hdr_chunk,
-      v1.unchunked.send_ek.KeysUnsampled.send_header, Result.bind_eq_ok] at hc
+      v1.unchunked.send_ek.KeysUnsampled.send_header, Choice.outcome_bind, Choice.uncurry_eq,
+        Choice.outcome_toChoice] at hc
     obtain ⟨⟨⟨uc, ts, mac⟩, r1⟩, ⟨⟨keys, rk⟩, hg, hk⟩, hrest⟩ := hc
-    simp only [uncurry_apply_pair] at hk hrest
-    simp only [Result.bind_eq_ok] at hk hrest
     obtain ⟨m, hm, hk⟩ := hk
-    simp only [Result.ok.injEq, Prod.mk.injEq] at hk
+    simp only [Choice.outcome_pure, Prod.mk.injEq] at hk
     obtain ⟨⟨h1, h2, h3⟩, h4⟩ := hk
     subst h2 h3
     obtain ⟨⟨ts1, z⟩, hap, hrest⟩ := hrest
-    simp only [uncurry_apply_pair] at hrest
-    simp only [Result.bind_eq_ok] at hrest
     obtain ⟨enc0, henc, sh, hsh, ⟨c', e'⟩, hn, hfin⟩ := hrest
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, and_assoc] at hfin
+    simp only [Choice.outcome_pure, Prod.mk.injEq, and_assoc] at hfin
     obtain ⟨rfl, rfl, -⟩ := hfin
     have hsh' := eq_Ok_of_expect_eq_ok hsh; subst hsh'
     have hmac := mac_hdr_ok P hP _ _ _ _ hm
@@ -451,43 +448,43 @@ theorem send_keysUnsampled_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type
     simp only [BraidModel.send, hr, he, hnc]
     simp only [Refines, and_self, absMsg, Option.map_none]
 
-/-- Assume `CodeAgrees P` and `Refines (.HeaderReceived s) σ`. If `States::send` succeeds on
+/-- Assume `CodeAgrees P` and `Refines (.HeaderReceived s) σ`. If `States::send` can succeed on
 `.HeaderReceived s`, then `encaps1` on some header `hdr` and `rng` returns some
 `(ct1, es, ss)`, and for every `r` with `P.encaps1 hdr.val r = (es.val, ct1.val, ss.val)` the
 model's `Send()` on `σ` with randomness `r` gives a related state, the code's message under
 `absMsg` and the code's key under `absKey`. -/
 theorem send_headerReceived_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type}
-    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (s : send_ct.HeaderReceived)
+    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R) (s : send_ct.HeaderReceived)
     (σ : State _ _) (h : Refines (.HeaderReceived s) σ) (rng rng' : R) (out : Send)
-    (hs : States.send i₁ i₂ (.HeaderReceived s) rng = ok (.Ok out, rng')) :
+    (hs : States.send i₁ i₂ (.HeaderReceived s) rng ⇓ (.Ok out, rng')) :
     ∃ (hdr ct1 es ss : alloc.vec.Vec Std.U8) (rk : R),
-      incremental_mlkem768.encaps1 i₁ i₂ hdr rng = ok ((ct1, es, ss), rk) ∧
+      incremental_mlkem768.encaps1 i₁ i₂ hdr rng ⇓ ((ct1, es, ss), rk) ∧
       ∀ r, P.encaps1 hdr.val r = (es.val, ct1.val, ss.val) →
         Refines out.state (BraidModel.send P σ r).1 ∧
         absMsg out.msg = (BraidModel.send P σ r).2.1 ∧
         out.key.map absKey = (BraidModel.send P σ r).2.2 := by
   cases σ <;> simp only [Refines] at h
   case headerReceived e a hdr d =>
-    simp only [States.send, Result.bind_eq_ok] at hs
+    simp only [States.send, Choice.outcome_bind, Choice.uncurry_eq, Choice.outcome_toChoice] at hs
     obtain ⟨rfl, rfl, rfl, rfl⟩ := h
     obtain ⟨ep, hep, ⟨⟨s1, c, k⟩, rng1⟩, hc, hout⟩ := hs
     simp only [send_ct.HeaderReceived.epoch, Result.ok.injEq] at hep; subst hep
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq,
+    simp only [Choice.outcome_pure, Prod.mk.injEq,
         core.result.Result.Ok.injEq] at hout; obtain ⟨rfl, -⟩ := hout
-    simp only [send_ct.HeaderReceived.send_ct1_chunk, Result.bind_eq_ok] at hc
+    simp only [send_ct.HeaderReceived.send_ct1_chunk, Choice.outcome_bind, Choice.uncurry_eq,
+      Choice.outcome_toChoice] at hc
     obtain ⟨⟨⟨uc, ct1, k'⟩, r1⟩, hsc, hrest⟩ := hc
-    simp only [uncurry_apply_pair] at hrest
-    simp only [Result.bind_eq_ok] at hrest
     obtain ⟨enc0, henc, sh, hsh, ⟨c', e'⟩, hn, hfin⟩ := hrest
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, and_assoc] at hfin
+    simp only [Choice.outcome_pure, Prod.mk.injEq, and_assoc] at hfin
     obtain ⟨rfl, rfl, rfl, -⟩ := hfin
     have hsh' := eq_Ok_of_expect_eq_ok hsh; subst hsh'
-    simp only [unchunked.send_ct.HeaderReceived.send_ct1, Result.bind_eq_ok] at hsc
+    simp only [unchunked.send_ct.HeaderReceived.send_ct1, Choice.outcome_bind, Choice.uncurry_eq,
+      Choice.outcome_toChoice] at hsc
     obtain ⟨⟨⟨ct1₀, es, ss₀⟩, rk⟩, he1, hsc⟩ := hsc
     simp only [alloc.slice.Slice.concat_eq, Slice.Insts.AllocSliceConcatTVec.concat_eq,
-        Std.bind_assoc, uncurry_apply_pair] at hsc
+        ] at hsc
     simp only [Result.bind_eq_ok] at hsc
-    obtain ⟨_, h1, _, h2, _, h3, _, h4, l, hl, info, hinfo, _, h5, sec, hk, a', hu, v, hv, hsc⟩ :=
+    obtain ⟨_, h1, _, h2, _, h3, _, h4, info, ⟨l, hl, hinfo⟩, _, h5, sec, hk, a', hu, v, hv, hsc⟩ :=
       hsc
     simp only [lift, Result.ok.injEq] at h1 h2 h3 h4 h5
     subst h1 h2 h3 h4 h5
@@ -511,7 +508,7 @@ theorem send_headerReceived_refines (P : CodePrims) (hP : CodeAgrees P) {R : Typ
     simp only [alloc.vec.Vec.deref, Slice.from_val, hsec] at hau
     have hv' := post_of_ok (alloc.vec.CloneVec.clone_U8_spec _) hv
     subst hv'
-    simp only [Result.ok.injEq, Prod.mk.injEq] at hsc
+    simp only [Choice.outcome_pure, Prod.mk.injEq] at hsc
     obtain ⟨⟨h6, rfl, rfl⟩, -⟩ := hsc
     subst h6
     have he := hP.encode _ _ henc
@@ -521,13 +518,13 @@ theorem send_headerReceived_refines (P : CodePrims) (hP : CodeAgrees P) {R : Typ
     simp only [BraidModel.send, hr, he, hnc]
     simp only [Refines, hau, and_self, absMsg, Option.map_some, absKey, hsec]
 
-/-- Assume `CodeAgrees P` and `Refines s σ`. If `States::send` succeeds on `s`, then for some
+/-- Assume `CodeAgrees P` and `Refines s σ`. If `States::send` can succeed on `s`, then for some
 randomness the model's `Send()` on `σ` gives a related state, the code's message under `absMsg`
 and the code's key under `absKey`. -/
 @[correctness_spec, braid_spec "§2.5", braid_deviation Deviation.ct1AckAccepted]
 theorem send_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type} (i₁ : rand_1.rng.Rng R)
-    (i₂ : rand_core_1.CryptoRng R) (s : States) (σ : State _ _) (h : Refines s σ) (rng rng' : R)
-    (out : Send) (hs : States.send i₁ i₂ s rng = ok (.Ok out, rng')) :
+    (i₂ : rand_core.CryptoRng R) (s : States) (σ : State _ _) (h : Refines s σ) (rng rng' : R)
+    (out : Send) (hs : States.send i₁ i₂ s rng ⇓ (.Ok out, rng')) :
     ∃ r, Refines out.state (BraidModel.send P σ r).1 ∧
       absMsg out.msg = (BraidModel.send P σ r).2.1 ∧
       out.key.map absKey = (BraidModel.send P σ r).2.2 := by
@@ -542,7 +539,8 @@ theorem send_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type} (i₁ : rand
     obtain ⟨r, hr⟩ := hP.encaps1 i₁ i₂ rng rk hdr ct1 es ss he1
     exact ⟨r, hk r hr⟩
   all_goals cases σ <;> simp only [Refines] at h
-  all_goals simp only [States.send, Result.bind_eq_ok, Result.ok.injEq, Prod.mk.injEq,
+  all_goals simp only [States.send, Choice.outcome_bind, Choice.uncurry_eq, Choice.outcome_toChoice,
+    Choice.outcome_pure, Prod.mk.injEq,
     core.result.Result.Ok.injEq] at hs
   case KeysSampled.keysSampled s e a dk hdr ek enc =>
     obtain ⟨rfl, rfl, rfl, rfl, rfl⟩ := h
@@ -550,7 +548,7 @@ theorem send_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type} (i₁ : rand
     simp only [send_ek.KeysSampled.epoch, Result.ok.injEq] at hep; subst hep
     simp only [send_ek.KeysSampled.send_hdr_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     refine ⟨[], ?_⟩
@@ -561,7 +559,7 @@ theorem send_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type} (i₁ : rand
     simp only [send_ek.HeaderSent.epoch, Result.ok.injEq] at hep; subst hep
     simp only [send_ek.HeaderSent.send_ek_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     have hnc := hP.nextChunk _ _ _ hn
@@ -573,7 +571,7 @@ theorem send_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type} (i₁ : rand
     simp only [send_ek.Ct1Received.epoch, Result.ok.injEq] at hep; subst hep
     simp only [send_ek.Ct1Received.send_ek_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     have hnc := hP.nextChunk _ _ _ hn
@@ -586,7 +584,7 @@ theorem send_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type} (i₁ : rand
     simp only [send_ct.Ct1Sampled.epoch, Result.ok.injEq] at hep; subst hep
     simp only [send_ct.Ct1Sampled.send_ct1_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     have hnc := hP.nextChunk _ _ _ hn
@@ -598,7 +596,7 @@ theorem send_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type} (i₁ : rand
     simp only [send_ct.EkReceivedCt1Sampled.epoch, Result.ok.injEq] at hep; subst hep
     simp only [send_ct.EkReceivedCt1Sampled.send_ct1_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     have hnc := hP.nextChunk _ _ _ hn
@@ -610,7 +608,7 @@ theorem send_refines (P : CodePrims) (hP : CodeAgrees P) {R : Type} (i₁ : rand
     simp only [send_ct.Ct2Sampled.epoch, Result.ok.injEq] at hep; subst hep
     simp only [send_ct.Ct2Sampled.send_ct2_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     have hnc := hP.nextChunk _ _ _ hn

@@ -12,6 +12,7 @@ public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.FunctionalModels
 public import Spqr.Specs.Encoding.Polynomial.PolyEncoder.NextChunk
 public import Spqr.Specs.Encoding.Polynomial.PolyEncoder.SlotSize
 import Spqr.Auxiliary.Aeneas.SpecImpExists
+import Spqr.Specs.Braid.StateMachine.ConstRng
 import Spqr.Auxiliary.Aeneas.Array
 import Spqr.Specs.Encoding.Polynomial.PolyEncoder.EncodeBytes
 import Spqr.Specs.Encoding.Polynomial.PolyDecoder.New
@@ -243,70 +244,65 @@ theorem AuthInv.update {a a' : authenticator.Authenticator} {ep : Std.U64} {k : 
     (authenticator.Authenticator.length_le_of_update_ok h)) h
   exact ⟨h1, h2⟩
 
-/-- If `generate` returns `ok (k, rng')`, then `k.dk`, `k.ek` and `k.hdr` have 2400, 1152 and 64
-bytes. -/
-theorem generate_ok_lengths {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+/-- If `generate` can return `(k, rng')`, then `k.dk`, `k.ek` and `k.hdr` have 2400, 1152 and
+64 bytes. -/
+theorem generate_ok_lengths {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     {rng rng' : R} {k : incremental_mlkem768.Keys}
-    (h : incremental_mlkem768.generate i₁ i₂ rng = ok (k, rng')) :
+    (h : incremental_mlkem768.generate i₁ i₂ rng ⇓ (k, rng')) :
     k.dk.length = 2400 ∧ k.ek.length = 1152 ∧ k.hdr.length = 64 := by
-  unfold incremental_mlkem768.generate at h
-  simp only [Result.bind_eq_ok] at h
-  obtain ⟨⟨sl, bk⟩, hsl, h⟩ := h
-  simp only [uncurry_apply_pair, Result.bind_eq_ok] at h
+  simp only [incremental_mlkem768.generate, lift, Array.to_slice_mut, Result.toChoice_ok,
+    Choice.pure_bind, Choice.outcome_bind, Choice.uncurry_eq] at h
   obtain ⟨⟨r1, s1⟩, hf, h⟩ := h
-  let i₁' : rand_1.rng.Rng R :=
-    ⟨{ i₁.rand_core_1RngCoreInst with fill_bytes := fun _ _ => ok (r1, s1) }⟩
-  have h' : incremental_mlkem768.generate i₁' i₂ rng = ok (k, rng') := by
-    unfold incremental_mlkem768.generate
-    simp only [Result.bind_eq_ok]
-    refine ⟨(sl, bk), hsl, ?_⟩
-    simp only [uncurry_apply_pair, Result.bind_eq_ok]
-    exact ⟨(r1, s1), rfl, h⟩
-  obtain ⟨-, -, -, hh, he, hd⟩ := post_of_ok (incremental_mlkem768.generate_spec i₁' i₂ rng
-    (fun _ _ => (WP.spec_ok _).mpr trivial)) h'
+  -- The rest of `generate` is `generate` with the generator which returns `(r1, s1)`
+  have h' : incremental_mlkem768.generate (retRng r1 s1) i₂ rng ⇓ (k, rng') := by
+    simp only [incremental_mlkem768.generate, lift, Array.to_slice_mut, Result.toChoice_ok,
+      Choice.pure_bind, retRng, retCore, Choice.outcome_bind, Choice.uncurry_eq]
+    exact h
+  obtain ⟨-, -, -, hh, he, hd⟩ := Choice.spec_outcome
+    (incremental_mlkem768.generate_spec (retRng r1 s1) i₂ rng
+      (fun _ _ => (Choice.spec_pure _).mpr trivial)) h'
   refine ⟨?_, ?_, ?_⟩
   · rw [hd]; decide
   · rw [he]; decide
   · rw [hh]; decide
 
-/-- If `hdr` has 64 bytes and `encaps1` on `hdr` returns `ok ((ct1, es, ss), rng')`, then `ct1` has
-960 bytes and `es` has 2080 bytes. -/
-theorem encaps1_ok_lengths {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+/-- If `hdr` has 64 bytes and `encaps1` on `hdr` can return `((ct1, es, ss), rng')`, then `ct1`
+has 960 bytes and `es` has 2080 bytes. -/
+theorem encaps1_ok_lengths {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     {hdr ct1 es ss : alloc.vec.Vec Std.U8} {rng rng' : R} (hh : hdr.length = 64)
-    (h : incremental_mlkem768.encaps1 i₁ i₂ hdr rng = ok ((ct1, es, ss), rng')) :
+    (h : incremental_mlkem768.encaps1 i₁ i₂ hdr rng ⇓ ((ct1, es, ss), rng')) :
     ct1.length = 960 ∧ es.length = 2080 := by
-  unfold incremental_mlkem768.encaps1 at h
-  simp only [Result.bind_eq_ok] at h
-  obtain ⟨⟨sl, bk⟩, hsl, h⟩ := h
-  simp only [uncurry_apply_pair, Result.bind_eq_ok] at h
+  simp only [incremental_mlkem768.encaps1, lift, Array.to_slice_mut, Result.toChoice_ok,
+    Choice.pure_bind, Choice.outcome_bind, Choice.uncurry_eq] at h
   obtain ⟨⟨r1, s1⟩, hf, h⟩ := h
-  let i₁' : rand_1.rng.Rng R :=
-    ⟨{ i₁.rand_core_1RngCoreInst with fill_bytes := fun _ _ => ok (r1, s1) }⟩
-  have h' : incremental_mlkem768.encaps1 i₁' i₂ hdr rng = ok ((ct1, es, ss), rng') := by
-    unfold incremental_mlkem768.encaps1
-    simp only [Result.bind_eq_ok]
-    refine ⟨(sl, bk), hsl, ?_⟩
-    simp only [uncurry_apply_pair, Result.bind_eq_ok]
-    exact ⟨(r1, s1), rfl, h⟩
-  obtain ⟨-, hc, he, -⟩ := post_of_ok (incremental_mlkem768.encaps1_spec i₁' i₂ hdr rng
-    (by simp only [alloc.vec.Vec.length] at hh; omega)
-    (fun _ _ => (WP.spec_ok _).mpr trivial)) h'
+  -- The rest of `encaps1` is `encaps1` with the generator which returns `(r1, s1)`
+  have h' : incremental_mlkem768.encaps1 (retRng r1 s1) i₂ hdr rng ⇓
+      ((ct1, es, ss), rng') := by
+    simp only [incremental_mlkem768.encaps1, lift, Array.to_slice_mut, Result.toChoice_ok,
+      Choice.pure_bind, retRng, retCore, Choice.outcome_bind, Choice.uncurry_eq]
+    exact h
+  obtain ⟨-, hc, he, -⟩ := Choice.spec_outcome
+    (incremental_mlkem768.encaps1_spec (retRng r1 s1) i₂ hdr rng
+      (by simp only [alloc.vec.Vec.length] at hh; omega)
+      (fun _ _ => (Choice.spec_pure _).mpr trivial)) h'
   exact ⟨hc, by rw [he]; decide⟩
 
 /-! ## `send` keeps `ShapeInv` -/
 
-/-- Assume `ShapeInv s`. If `send` from `s`, with any RNG, returns `ok (.Ok out, rng')`, then
+/-- Assume `ShapeInv s`. If `send` from `s`, with any RNG, can return `(.Ok out, rng')`, then
 `out.state` satisfies `ShapeInv`. -/
-theorem shapeInv_send {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+theorem shapeInv_send {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     (s : States) (h : ShapeInv s) (rng rng' : R) (out : Send)
-    (hs : States.send i₁ i₂ s rng = ok (.Ok out, rng')) : ShapeInv out.state := by
+    (hs : States.send i₁ i₂ s rng ⇓ (.Ok out, rng')) : ShapeInv out.state := by
   cases s <;> simp only [ShapeInv] at h <;> simp only [States.send,
-    Result.bind_eq_ok, Result.ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hs
+    Choice.outcome_bind, Choice.uncurry_eq, Choice.outcome_toChoice, Choice.outcome_pure,
+      Prod.mk.injEq,
+      core.result.Result.Ok.injEq] at hs
   case KeysSampled s =>
     obtain ⟨ep, -, ⟨s1, c⟩, hc, hout⟩ := hs
     simp only [send_ek.KeysSampled.send_hdr_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     obtain ⟨ha, hd, he, henc⟩ := h
@@ -315,7 +311,7 @@ theorem shapeInv_send {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.C
     obtain ⟨ep, -, ⟨s1, c⟩, hc, hout⟩ := hs
     simp only [send_ek.HeaderSent.send_ek_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     obtain ⟨ha, hd, henc, hdec⟩ := h
@@ -324,7 +320,7 @@ theorem shapeInv_send {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.C
     obtain ⟨ep, -, ⟨s1, c⟩, hc, hout⟩ := hs
     simp only [send_ek.Ct1Received.send_ek_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     obtain ⟨ha, hd, hc1, henc⟩ := h
@@ -333,7 +329,7 @@ theorem shapeInv_send {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.C
     obtain ⟨ep, -, ⟨s1, c⟩, hc, hout⟩ := hs
     simp only [send_ct.Ct1Sampled.send_ct1_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     obtain ⟨ha, hh, hes, hc1, henc, hdec⟩ := h
@@ -342,7 +338,7 @@ theorem shapeInv_send {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.C
     obtain ⟨ep, -, ⟨s1, c⟩, hc, hout⟩ := hs
     simp only [send_ct.EkReceivedCt1Sampled.send_ct1_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     obtain ⟨ha, hes, hek, hc1, henc⟩ := h
@@ -351,7 +347,7 @@ theorem shapeInv_send {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.C
     obtain ⟨ep, -, ⟨s1, c⟩, hc, hout⟩ := hs
     simp only [send_ct.Ct2Sampled.send_ct2_chunk, Result.bind_eq_ok] at hc
     obtain ⟨⟨c', e'⟩, hn, hc⟩ := hc
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq] at hc hout
+    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq] at hc hout
     obtain ⟨rfl, rfl⟩ := hc
     obtain ⟨rfl, -⟩ := hout
     obtain ⟨ha, henc⟩ := h
@@ -370,22 +366,19 @@ theorem shapeInv_send {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.C
     exact h
   case KeysUnsampled s =>
     obtain ⟨ep, -, ⟨⟨s1, c⟩, rng1⟩, hc, hout⟩ := hs
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq,
-        core.result.Result.Ok.injEq] at hout; obtain ⟨rfl, -⟩ := hout
+    simp only [
+        ] at hout; obtain ⟨rfl, -⟩ := hout
     simp only [send_ek.KeysUnsampled.send_hdr_chunk,
-      v1.unchunked.send_ek.KeysUnsampled.send_header, Result.bind_eq_ok] at hc
+      v1.unchunked.send_ek.KeysUnsampled.send_header, Choice.outcome_bind, Choice.uncurry_eq,
+        Choice.outcome_toChoice] at hc
     obtain ⟨⟨⟨uc, ts, mac⟩, r1⟩, ⟨⟨keys, rk⟩, hg, hk⟩, hrest⟩ := hc
-    simp only [uncurry_apply_pair] at hk hrest
-    simp only [Result.bind_eq_ok] at hk hrest
     obtain ⟨m, hm, hk⟩ := hk
-    simp only [Result.ok.injEq, Prod.mk.injEq] at hk
+    simp only [Choice.outcome_pure, Prod.mk.injEq] at hk
     obtain ⟨⟨h1, h2, h3⟩, h4⟩ := hk
     subst h1 h2 h3 h4
     obtain ⟨⟨ts1, z⟩, hap, hrest⟩ := hrest
-    simp only [uncurry_apply_pair] at hrest
-    simp only [Result.bind_eq_ok] at hrest
     obtain ⟨enc0, henc, sh, hsh, ⟨c', e'⟩, hn, hfin⟩ := hrest
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, and_assoc] at hfin
+    simp only [Choice.outcome_pure, Prod.mk.injEq, and_assoc] at hfin
     obtain ⟨rfl, rfl, -⟩ := hfin
     have hsh' := core.result.Result.eq_Ok_of_expect_eq_ok hsh; subst hsh'
     obtain ⟨hdk, hek, hhdr⟩ := generate_ok_lengths i₁ i₂ hg
@@ -401,25 +394,25 @@ theorem shapeInv_send {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.C
     rw [hhdr, hml, authenticator.Authenticator.MACSIZE_spec]
   case HeaderReceived s =>
     obtain ⟨ep, -, ⟨⟨s1, c, k⟩, rng1⟩, hc, hout⟩ := hs
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq,
-        core.result.Result.Ok.injEq] at hout; obtain ⟨rfl, -⟩ := hout
-    simp only [send_ct.HeaderReceived.send_ct1_chunk, Result.bind_eq_ok] at hc
+    simp only [
+        ] at hout; obtain ⟨rfl, -⟩ := hout
+    simp only [send_ct.HeaderReceived.send_ct1_chunk, Choice.outcome_bind, Choice.uncurry_eq,
+      Choice.outcome_toChoice] at hc
     obtain ⟨⟨⟨uc, ct1, k'⟩, r1⟩, hsc, hrest⟩ := hc
-    simp only [uncurry_apply_pair] at hrest
-    simp only [Result.bind_eq_ok] at hrest
     obtain ⟨enc0, henc, sh, hsh, ⟨c', e'⟩, hn, hfin⟩ := hrest
-    simp only [uncurry_apply_pair, ok.injEq, Prod.mk.injEq, and_assoc] at hfin
+    simp only [Choice.outcome_pure, Prod.mk.injEq, and_assoc] at hfin
     obtain ⟨rfl, rfl, rfl, -⟩ := hfin
     have hsh' := core.result.Result.eq_Ok_of_expect_eq_ok hsh; subst hsh'
-    simp only [unchunked.send_ct.HeaderReceived.send_ct1, Result.bind_eq_ok] at hsc
+    simp only [unchunked.send_ct.HeaderReceived.send_ct1, Choice.outcome_bind, Choice.uncurry_eq,
+      Choice.outcome_toChoice] at hsc
     obtain ⟨⟨⟨ct1₀, es, ss₀⟩, rk⟩, he1, hsc⟩ := hsc
     simp only [alloc.slice.Slice.concat_eq, Slice.Insts.AllocSliceConcatTVec.concat_eq,
-        Std.bind_assoc, uncurry_apply_pair] at hsc
+        ] at hsc
     simp only [Result.bind_eq_ok] at hsc
-    obtain ⟨_, -, _, -, _, -, _, -, l, -, info, -, _, -, sec, -, a', hu, v, hv, hsc⟩ := hsc
+    obtain ⟨_, -, _, -, _, -, _, -, info, -, _, -, sec, -, a', hu, v, hv, hsc⟩ := hsc
     have hv' := post_of_ok (alloc.vec.CloneVec.clone_U8_spec _) hv
     subst hv'
-    simp only [Result.ok.injEq, Prod.mk.injEq] at hsc
+    simp only [Choice.outcome_pure, Prod.mk.injEq] at hsc
     obtain ⟨⟨h6, rfl, rfl⟩, -⟩ := hsc
     subst h6
     obtain ⟨-, hh, hdec⟩ := h

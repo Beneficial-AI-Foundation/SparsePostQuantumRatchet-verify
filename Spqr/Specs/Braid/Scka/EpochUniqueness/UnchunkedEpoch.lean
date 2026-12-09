@@ -78,16 +78,19 @@ theorem Ct1SentEkReceived_send_ct2_epoch (self : v1.unchunked.send_ct.Ct1SentEkR
   obtain ⟨_, -, _, -, _, -, rfl⟩ := h
   rfl
 
-/-- If `send_ct1` returns, the new state and the emitted key both carry the input epoch. -/
+/-- If `send_ct1` returns `r` (for some choices of the generator), the new state and the emitted
+key both carry the input epoch. -/
 theorem HeaderReceived_send_ct1_epoch {R : Type} (i₁ : rand_1.rng.Rng R)
-    (i₂ : rand_core_1.CryptoRng R) (self : v1.unchunked.send_ct.HeaderReceived) (rng : R)
+    (i₂ : rand_core.CryptoRng R) (self : v1.unchunked.send_ct.HeaderReceived) (rng : R)
     {r : (v1.unchunked.send_ct.Ct1Sent × alloc.vec.Vec Std.U8 × EpochSecret) × R}
-    (h : v1.unchunked.send_ct.HeaderReceived.send_ct1 i₁ i₂ self rng = ok r) :
+    (h : v1.unchunked.send_ct.HeaderReceived.send_ct1 i₁ i₂ self rng ⇓ r) :
     r.1.1.epoch = self.epoch ∧ r.1.2.2.epoch = self.epoch := by
-  simp only [v1.unchunked.send_ct.HeaderReceived.send_ct1, bind_eq_ok] at h
+  simp only [v1.unchunked.send_ct.HeaderReceived.send_ct1, Choice.outcome_bind,
+    Choice.uncurry_eq] at h
   obtain ⟨⟨⟨_, _, _⟩, _⟩, -, h⟩ := h
-  iterate 9 obtain ⟨_, -, h⟩ := bind_eq_ok.1 h
-  simp only [ok.injEq] at h
+  dsimp only at h
+  iterate 9 obtain ⟨_, -, h⟩ := h
+  rw [Choice.outcome_pure] at h
   subst h
   exact ⟨rfl, rfl⟩
 

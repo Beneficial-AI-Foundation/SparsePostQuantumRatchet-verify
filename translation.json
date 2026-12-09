@@ -1,5 +1,5 @@
 {
-  "aeneas_version": "bdd300bd",
+  "aeneas_version": "62667703-dirty",
   "charon_version": "0.1.332",
   "crate": "spqr",
   "functions": [
@@ -12487,18 +12487,6 @@
       }
     },
     {
-      "def_id": 23,
-      "lean_name": "spqr.rand_core_1.RngCore",
-      "lean_file": "SrcTranslated/Types.lean",
-      "rust_name": "rand_core#1::RngCore",
-      "is_local": false,
-      "source": {
-        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.3/src/lib.rs",
-        "begin_line": 130,
-        "end_line": 130
-      }
-    },
-    {
       "def_id": 16,
       "lean_name": "spqr.rand_1.rng.Rng",
       "lean_file": "SrcTranslated/Types.lean",
@@ -12508,18 +12496,6 @@
         "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand-0.9.1/src/rng.rs",
         "begin_line": 58,
         "end_line": 58
-      }
-    },
-    {
-      "def_id": 17,
-      "lean_name": "spqr.rand_core_1.CryptoRng",
-      "lean_file": "SrcTranslated/Types.lean",
-      "rust_name": "rand_core#1::CryptoRng",
-      "is_local": false,
-      "source": {
-        "file": "/cargo/registry/src/index.crates.io-1949cf8c6b5b557f/rand_core-0.9.3/src/lib.rs",
-        "begin_line": 204,
-        "end_line": 204
       }
     },
     {

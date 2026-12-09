@@ -50,7 +50,7 @@ inductive SeededRun : States → States → List StepInput → List EpochSecret 
   | send {s s' : States} {ins : List StepInput} {ks : List EpochSecret}
       (buf : Slice Std.U8) (out : Send) :
       buf.length = sendLen s →
-      States.send (constRng buf) (constCrypto buf) s () = ok (.Ok out, ()) →
+      States.send (constRng buf) (constCrypto buf) s () ⇓ (.Ok out, ()) →
       SeededRun out.state s' ins ks →
       SeededRun s s' (.send buf :: ins) (out.key.toList ++ ks)
   | recv {s s' : States} {ins : List StepInput} {ks : List EpochSecret}
@@ -119,7 +119,8 @@ under `absKey`. -/
 @[correctness_spec, braid_spec "§2.5", braid_deviation Deviation.ct1AckAccepted]
 theorem send_refines_seeded (P : CodePrims) (hP : SeededAgrees P) (s : States)
     (σ : State _ _) (h : Refines s σ) (buf : Slice Std.U8) (hbuf : buf.length = sendLen s)
-    (out : Send) (hs : States.send (constRng buf) (constCrypto buf) s () = ok (.Ok out, ())) :
+    (out : Send)
+    (hs : States.send (constRng buf) (constCrypto buf) s () ⇓ (.Ok out, ())) :
     Refines out.state (BraidModel.send P σ buf.val).1 ∧
       absMsg out.msg = (BraidModel.send P σ buf.val).2.1 ∧
       out.key.map absKey = (BraidModel.send P σ buf.val).2.2 := by
@@ -141,28 +142,29 @@ theorem send_refines_seeded (P : CodePrims) (hP : SeededAgrees P) (s : States)
     cases σ <;> simp only [Refines] at h
     exact ⟨h1, h2, h3⟩
 
-/-- Assume `SeededAgrees P` and `Refines s σ`. If `send` with a generator of any type succeeds
-on `s`, then `sendFill` on `s` returns some `buf` and the final generator state, and if `buf` has
+/-- Assume `SeededAgrees P` and `Refines s σ`. If `send` with a generator of any type can
+succeed on `s`, then `sendFill` on `s` can return some `buf` and the final generator state,
+  and if `buf` has
 `sendLen s` bytes, the machine's `Send()` on `σ` with randomness `buf` gives a related state, the
 code's message under `absMsg` and the code's key under `absKey`. -/
 @[correctness_spec, braid_spec "§2.5", braid_deviation Deviation.ct1AckAccepted]
 theorem send_refines_fill (P : CodePrims) (hP : SeededAgrees P) {R : Type}
-    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (s : States) (σ : State _ _)
+    (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R) (s : States) (σ : State _ _)
     (h : Refines s σ) (rng rng' : R) (out : Send)
-    (hs : States.send i₁ i₂ s rng = ok (.Ok out, rng')) :
-    ∃ buf, sendFill i₁ s rng = ok (buf, rng') ∧
+    (hs : States.send i₁ i₂ s rng ⇓ (.Ok out, rng')) :
+    ∃ buf, sendFill i₁ s rng ⇓ (buf, rng') ∧
       (buf.length = sendLen s →
         Refines out.state (BraidModel.send P σ buf.val).1 ∧
         absMsg out.msg = (BraidModel.send P σ buf.val).2.1 ∧
         out.key.map absKey = (BraidModel.send P σ buf.val).2.2) := by
-  rw [send_eq_fill, Result.bind_eq_ok] at hs
+  rw [send_eq_fill, Choice.outcome_bind] at hs
   obtain ⟨⟨buf, rng₁⟩, hf, hs⟩ := hs
-  rw [Result.bind_eq_ok] at hs
+  rw [Choice.outcome_bind] at hs
   obtain ⟨r, hr, hs⟩ := hs
-  simp only [Result.ok.injEq, Prod.mk.injEq] at hs
+  simp only [Choice.outcome_pure, Prod.mk.injEq] at hs
   obtain ⟨rfl, rfl⟩ := hs
   refine ⟨buf, hf, fun hbuf => ?_⟩
-  simp only [sendRest, Result.bind_eq_ok, Result.ok.injEq] at hr
+  simp only [sendRest, Choice.outcome_bind, Choice.outcome_pure] at hr
   obtain ⟨⟨r', u⟩, hr', rfl⟩ := hr
   exact send_refines_seeded P hP s σ h buf hbuf out hr'
 

@@ -80,6 +80,9 @@ open List core.num.U64 in
 
 • Takes the `HeaderReceived` state `self = {epoch, auth, hdr}` and a CSPRNG `rng`; the Rust
   `&mut R` is threaded through the result after Aeneas extraction.
+`send_ct1` uses the generator, so it may make choices: the spec is a `Choice.spec`, which holds
+whatever the generator chooses.
+
 • Requires the hax precondition `self.hdr.len() == 64`, that `fill_bytes` of the RNG is
   panic-free, and that `self.auth.root_key ‖ secret` (32 more bytes) fits in memory.
 
@@ -108,15 +111,14 @@ state produced by `new_spec`/`recv_header_spec`, where `root_key` has length `32
 
 **Source**: spqr/src/v1/unchunked/send_ct.rs (lines 120:4-148:5)
 -/
-@[step]
 theorem send_ct1_spec {R : Type} (rngInst : rand_1.rng.Rng R)
-    (cryptoInst : rand_core_1.CryptoRng R) (self : HeaderReceived) (rng : R)
+    (cryptoInst : rand_core.CryptoRng R) (self : HeaderReceived) (rng : R)
     (h_hdr : self.hdr.length = 64)
     (h_fill : ∀ (r : R) (s : Slice U8),
-      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ fun _ => True ⦄)
+      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ _ => True ⦄)
     (h_root : self.auth.root_key.length + 32 ≤ Usize.max) :
     send_ct1 rngInst cryptoInst self rng ⦃
-      (result : (Ct1Sent × (alloc.vec.Vec U8) × EpochSecret) × R) =>
+        (result : (Ct1Sent × (alloc.vec.Vec U8) × EpochSecret) × R) =>
       let st := result.1.1
       let ct1 := result.1.2.1
       let es := result.1.2.2
@@ -136,8 +138,11 @@ theorem send_ct1_spec {R : Type} (rngInst : rand_1.rng.Rng R)
           (authenticator.Authenticator.updateLabel ++ to_be_bytes self.epoch) 64 ⦄ := by
   unfold send_ct1
   have h_hdr' : 64 ≤ self.hdr.val.length := by scalar_tac
-  step with incremental_mlkem768.encaps1_spec rngInst cryptoInst self.hdr rng h_hdr' h_fill
-    as ⟨ct1, es, secret, rng1, m, h_ct1, h_es, h_ss, h_ct1_len, h_es_len, h_ss_len⟩
+  refine Choice.spec_bind
+    (incremental_mlkem768.encaps1_spec rngInst cryptoInst self.hdr rng h_hdr' h_fill) ?_
+  rintro ⟨⟨ct1, es, secret⟩, rng1⟩ ⟨⟨m, h_ct1, h_es, h_ss⟩, h_ct1_len, h_es_len, h_ss_len⟩
+  dsimp only at h_ct1 h_es h_ss h_ct1_len h_es_len h_ss_len ⊢
+  simp only [Std.uncurry_apply_pair, lift, Result.toChoice_ok, Choice.pure_bind]
   step*
   · -- `info = sckaKeyLabel ‖ to_be_bytes epoch` (41 bytes) fits in memory.
     simp only [Array.val_to_slice, Array.make_val, map_cons, map_nil, flatten_cons, flatten_nil,
@@ -145,8 +150,8 @@ theorem send_ct1_spec {R : Type} (rngInst : rand_1.rng.Rng R)
     change (sckaKeyLabel ++ to_be_bytes self.epoch).length ≤ Usize.max
     rw [sckaKeyInfo_length]
     scalar_tac
-  · refine ⟨v_post, h_ct1_len, h_es_len, secret1_post1, ⟨m, h_ct1, h_es, ?_⟩, auth_post,
-      auth_post1, ?_⟩
+  · refine ⟨v_post, h_ct1_len, h_es_len, secret1_post1, ⟨m, h_ct1, h_es, ?_⟩,
+      auth_post, auth_post1, ?_⟩
     · rw [secret1_post, ← h_ss, alloc.vec.Vec.deref_val, alloc.vec.Vec.deref_val, info_post]
       simp [sckaKeyLabel]
     · simpa [alloc.vec.Vec.val] using auth_post2

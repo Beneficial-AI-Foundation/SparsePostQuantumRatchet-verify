@@ -43,17 +43,18 @@ namespace spqr.incremental_mlkem768
 open libcrux_ml_kem.mlkem768.incremental
 open Spqr.Mlkem
 
-/-- If `fill_bytes` on the 64 zero bytes returns `(rng₁, b)`, then `generate` returns the
-generator state `rng₁` and the FIPS 203 key pair of `seed = seedOfArray (Array.from_slice _ b)`
-(the bytes of `b` if it has 64 bytes, else zeros): `dk.val`, `ek.val` and `hdr.val` are
-`keyPairList seed`, `toU8List (pk2Bytes seed)` and `toU8List (pk1Bytes seed)`; `ek` and `hdr`
-are the sub-ranges `[enc, 2·enc)` and `[2·enc, 2·enc + 64)` of `dk`; and `dk`, `ek` and `hdr`
-have `decapsulationKeyBytes`, `encapsulationKeyBytes` and `headerBytes` bytes. -/
-theorem generate_fill_spec {R : Type} (rngInst : rand_1.rng.Rng R)
-    (cryptoInst : rand_core_1.CryptoRng R) (rng rng₁ : R) (b : Slice Std.U8)
-    (hf : rngInst.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 64#usize 0#u8).to_slice =
-      ok (rng₁, b)) :
+/-- `generate` calls `fill_bytes` once, on 64 zero bytes, and may make choices only through this
+call. If `p` holds of what `fill_bytes` returns, then `generate` returns a pair `(rng₁, b)` for
+which `p` holds: the generator state `rng₁`, and the FIPS 203 key pair of
+`seed = seedOfArray (Array.from_slice _ b)` (the bytes of `b` if it has 64 bytes, else zeros).
+The two theorems below are instances: `p` is "the result is `(rng₁, b)`" in
+`generate_fill_spec`, and `True` in `generate_spec`. -/
+theorem generate_spec_of_fill {R : Type} (rngInst : rand_1.rng.Rng R)
+    (cryptoInst : rand_core.CryptoRng R) (rng : R) (p : R × Slice Std.U8 → Prop)
+    (hf :
+      rngInst.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 64#usize 0#u8).to_slice ⦃ p ⦄) :
     generate rngInst cryptoInst rng ⦃ (result : Keys × R) =>
+      ∃ (rng₁ : R) (b : Slice Std.U8), p (rng₁, b) ∧
         let seed := Fips203.Refinement.seedOfArray (Array.from_slice (Array.repeat 64#usize 0#u8) b)
         result.2 = rng₁ ∧
         result.1.dk.val  = Fips203.Refinement.keyPairList seed ∧
@@ -67,8 +68,17 @@ theorem generate_fill_spec {R : Type} (rngInst : rand_1.rng.Rng R)
         result.1.ek.length = mlkem768Params.encapsulationKeyBytes ∧
         result.1.dk.length = mlkem768Params.decapsulationKeyBytes ⦄ := by
   unfold generate
-  simp only [lift, Array.to_slice_mut, uncurry_apply_pair, hf, bind_ok]
-  step*
+  simp only [lift, Array.to_slice_mut, Result.toChoice_ok, Choice.pure_bind]
+  refine Choice.spec_bind hf fun ⟨rng₁, b⟩ hp => ?_
+  simp only [Std.uncurry_apply_pair]
+  step as ⟨k, k_post, k_post1⟩
+  step as ⟨a, ha_len, a_post⟩
+  step as ⟨v, v_post⟩
+  step as ⟨a1, a1_post, a1_post1⟩
+  step as ⟨v1, v1_post⟩
+  step as ⟨a2, a2_post, a2_post1⟩
+  step as ⟨v2, v2_post⟩
+  refine ⟨rng₁, b, hp, rfl, ?_⟩
   have hv : v.val = a.val := by rw [alloc.vec.Vec.val, ← v_post, Array.val_to_slice]
   have hv1 : v1.val = a1.val := by rw [alloc.vec.Vec.val, ← v1_post, Array.val_to_slice]
   have hv2 : v2.val = a2.val := by rw [alloc.vec.Vec.val, ← v2_post, Array.val_to_slice]
@@ -88,10 +98,40 @@ theorem generate_fill_spec {R : Type} (rngInst : rand_1.rng.Rng R)
   · rw [alloc.vec.Vec.length, hv1]; exact a1_post
   · rw [alloc.vec.Vec.length, hv2]; exact a2_post
 
+/-- If `fill_bytes` on the 64 zero bytes returns `(rng₁, b)`, then `generate` returns the
+generator state `rng₁` and the FIPS 203 key pair of `seed = seedOfArray (Array.from_slice _ b)`
+(the bytes of `b` if it has 64 bytes, else zeros): `dk.val`, `ek.val` and `hdr.val` are
+`keyPairList seed`, `toU8List (pk2Bytes seed)` and `toU8List (pk1Bytes seed)`; `ek` and `hdr`
+are the sub-ranges `[enc, 2·enc)` and `[2·enc, 2·enc + 64)` of `dk`; and `dk`, `ek` and `hdr`
+have `decapsulationKeyBytes`, `encapsulationKeyBytes` and `headerBytes` bytes. -/
+theorem generate_fill_spec {R : Type} (rngInst : rand_1.rng.Rng R)
+    (cryptoInst : rand_core.CryptoRng R) (rng rng₁ : R) (b : Slice Std.U8)
+    (hf : rngInst.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 64#usize 0#u8).to_slice =
+      pure (rng₁, b)) :
+    generate rngInst cryptoInst rng ⦃ (result : Keys × R) =>
+        let seed := Fips203.Refinement.seedOfArray (Array.from_slice (Array.repeat 64#usize 0#u8) b)
+        result.2 = rng₁ ∧
+        result.1.dk.val  = Fips203.Refinement.keyPairList seed ∧
+        result.1.ek.val  = Fips203.Refinement.toU8List (Fips203.Refinement.pk2Bytes seed) ∧
+        result.1.hdr.val = Fips203.Refinement.toU8List (Fips203.Refinement.pk1Bytes seed) ∧
+        result.1.ek.val  = result.1.dk.val.slice mlkem768Params.encapsulationKeyBytes
+        (2 * mlkem768Params.encapsulationKeyBytes) ∧
+        result.1.hdr.val = result.1.dk.val.slice (2 * mlkem768Params.encapsulationKeyBytes)
+        (2 * mlkem768Params.encapsulationKeyBytes + headerBytes) ∧
+        result.1.hdr.length = headerBytes ∧
+        result.1.ek.length = mlkem768Params.encapsulationKeyBytes ∧
+        result.1.dk.length = mlkem768Params.decapsulationKeyBytes ⦄ := by
+  refine Choice.spec_mono (generate_spec_of_fill rngInst cryptoInst rng (· = (rng₁, b))
+    (by rw [hf]; exact (Choice.spec_pure _).mpr rfl)) ?_
+  rintro r ⟨rng₁', b', hp, h⟩
+  cases hp
+  exact h
+
 /-- **Spec theorem for `incremental_mlkem768.generate`**:
 
-Assuming `fill_bytes` is panic-free, `generate` returns a `Keys` that is the serialization of a
-single compressed ML-KEM key pair `kp` — not three independent buffers of the right size.  All
+Assuming `fill_bytes` is panic-free whatever it chooses, `generate` returns a `Keys` that is the
+serialization of a single compressed ML-KEM key pair `kp` — not three independent buffers of
+the right size.  All
 three outputs come, byte-for-byte, from `kp`'s one serialized buffer `kp.value`
 (`enc = encapsulationKeyBytes = 1152`):
 * `dk`  = the whole buffer `kp.value`                 (length `2400`);
@@ -112,9 +152,9 @@ The names are in `Fips203.Refinement`.
 Remaining future work (not expressible at this layer): distributional faithfulness of the seed
 (uniformity of `fill_bytes`) and game-based IND-CCA2 security. -/
 theorem generate_spec {R : Type} (rngInst : rand_1.rng.Rng R)
-    (cryptoInst : rand_core_1.CryptoRng R) (rng : R)
+    (cryptoInst : rand_core.CryptoRng R) (rng : R)
     (h_fill : ∀ (r : R) (s : Slice Std.U8),
-      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ fun _ => True ⦄) :
+      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ _ => True ⦄) :
     generate rngInst cryptoInst rng ⦃ (result : Keys × R) =>
         (∃ seed : Fin 64 → UInt8,
           result.1.dk.val  = Fips203.Refinement.keyPairList seed ∧
@@ -127,10 +167,9 @@ theorem generate_spec {R : Type} (rngInst : rand_1.rng.Rng R)
         result.1.hdr.length = headerBytes ∧
         result.1.ek.length = mlkem768Params.encapsulationKeyBytes ∧
         result.1.dk.length = mlkem768Params.decapsulationKeyBytes ⦄ := by
-  obtain ⟨⟨rng₁, b⟩, hf, -⟩ :=
-    WP.spec_imp_exists (h_fill rng (Array.repeat 64#usize 0#u8).to_slice)
-  refine WP.spec_mono (generate_fill_spec rngInst cryptoInst rng rng₁ b hf) ?_
-  rintro r ⟨-, hdk, hek, hhdr, h1, h2, h3, h4, h5⟩
+  refine Choice.spec_mono
+    (generate_spec_of_fill rngInst cryptoInst rng (fun _ => True) (h_fill _ _)) ?_
+  rintro r ⟨_, _, -, -, hdk, hek, hhdr, h1, h2, h3, h4, h5⟩
   exact ⟨⟨_, hdk, hek, hhdr⟩, h1, h2, h3, h4, h5⟩
 
 end spqr.incremental_mlkem768

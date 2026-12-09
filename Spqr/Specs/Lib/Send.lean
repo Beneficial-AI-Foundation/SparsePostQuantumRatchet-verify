@@ -113,13 +113,13 @@ open chain.Chain.FunctionalModels (fromPb intoPb)
   the serialised message follow from `Message::serialize_spec`), the positivity of the message
   epoch and the preconditions of `add_epoch_spec` and `send_key_spec` that `send` cannot
   establish. -/
-def SendAssumptions {R : Type} (rngInst : rand_1.rng.Rng R) (cryptoInst : rand_core_1.CryptoRng R)
+def SendAssumptions {R : Type} (rngInst : rand_1.rng.Rng R) (cryptoInst : rand_core.CryptoRng R)
     (state : alloc.vec.Vec U8) (rng : R) : Prop :=
   ∀ st, decode_state state = ok (.Ok st) → ∀ pb, st.inner = some (.V1 pb) →
     serialize.States.from_pb pb ⦃ _ => True ⦄ ∧
     ∀ s, serialize.States.from_pb pb = ok (.Ok s) →
       States.send rngInst cryptoInst s rng ⦃ _ => True ⦄ ∧
-      ∀ ss rng₁, States.send rngInst cryptoInst s rng = ok (.Ok ss, rng₁) →
+      ∀ ss rng₁, States.send rngInst cryptoInst s rng ⇓ (.Ok ss, rng₁) →
         ((st.chain = none ∧ ∃ vn ∈ st.version_negotiation, vn.min_version.val ≤ 0) →
           ss.key = none ∧ serialize.States.into_pb ss.state ⦃ _ => True ⦄) ∧
         ∀ c, (∃ cpb ∈ st.chain, fromPb cpb = .Ok c) ∨
@@ -184,19 +184,18 @@ passes through on the input bytes `state`:
       `r.key = some mk`.
 
 **Source**: spqr/src/lib.rs (lines 271:0-331:1) -/
-@[step]
 theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
-    (cryptoInst : rand_core_1.CryptoRng R) (state : alloc.vec.Vec U8) (rng : R)
+    (cryptoInst : rand_core.CryptoRng R) (state : alloc.vec.Vec U8) (rng : R)
     (h_assumptions : SendAssumptions rngInst cryptoInst state rng) :
-    send rngInst cryptoInst state rng ⦃
-      (result : (core.result.Result Send Error) × R) =>
+    send rngInst cryptoInst state rng ⦃ (result : (core.result.Result Send Error) × R) =>
       ∀ d, decode_state state = ok d → match d with
       | .Err e => result = (.Err e, rng)
       | .Ok st => match st.inner with
         | none => result = (.Ok { state := .new U8, msg := .new U8, key := none }, rng)
         | some (.V1 pb) => ∀ p, serialize.States.from_pb pb = ok p → match p with
           | .Err e => result = (.Err e, rng)
-          | .Ok s => ∀ o rng₁, States.send rngInst cryptoInst s rng = ok (o, rng₁) → match o with
+          | .Ok s => ∃ o rng₁, States.send rngInst cryptoInst s rng ⇓ (o, rng₁) ∧
+            match o with
             | .Err e => result = (.Err e, rng₁)
             | .Ok ss =>
               result.2 = rng₁ ∧
@@ -237,27 +236,40 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
   unfold send
   simp only [core.result.Result.Insts.CoreOpsTry.branch,
     core.result.Result.Insts.CoreOpsTry_traitFromResidualResult.from_residual,
-    core.convert.FromSame.from, core.option.Option.as_ref, h_v0, bind_ok, lift, massert,
+    core.convert.FromSame.from, core.option.Option.as_ref, h_v0, Result.toChoice_ok,
+      Choice.pure_bind,
+      lift, massert,
     alloc.vec.Vec.is_empty_eq, alloc.vec.Vec.index_slice_index, core.convert.IntoFrom.into,
     U8.Insts.CoreConvertFromVersion.from]
   obtain ⟨d, hd, -⟩ := WP.spec_imp_exists (decode_state_spec state)
   rcases d with ⟨vno, cho, _ | ⟨⟨pb⟩⟩⟩ | e
-  · simp only [hd, bind_ok, Result.ok.injEq, and_imp, Option.mem_def, exists_and_left,
-      forall_exists_index, forall_eq', WP.spec_ok]
-  on_goal 2 => simp only [hd, bind_tc_ok, bind_ok, Result.ok.injEq, and_imp, Option.mem_def,
-    exists_and_left, forall_exists_index, forall_eq', WP.spec_ok]
+  · simp only [hd, Result.toChoice_ok, Choice.pure_bind, Result.ok.injEq, and_imp, Option.mem_def,
+    exists_and_left,
+      forall_exists_index, forall_eq', Choice.spec_pure]
+  on_goal 2 => simp only [hd, bind_tc_ok, Result.toChoice_ok, Choice.pure_bind, Result.ok.injEq,
+    and_imp,
+    Option.mem_def,
+    exists_and_left, forall_exists_index, forall_eq', Choice.spec_pure]
   obtain ⟨h_fp, h_assumptions⟩ := h_assumptions _ hd pb rfl
   obtain ⟨s | e, hr1, -⟩ := WP.spec_imp_exists h_fp
-  on_goal 2 => simp only [hd, hr1, bind_tc_ok, bind_ok, Result.ok.injEq, and_imp, Option.mem_def,
-    exists_and_left, forall_exists_index, forall_eq', WP.spec_ok]
+  on_goal 2 => simp only [hd, hr1, bind_tc_ok, Result.toChoice_ok, Choice.pure_bind,
+    Result.ok.injEq,
+    and_imp, Option.mem_def,
+    exists_and_left, forall_exists_index, forall_eq', Choice.spec_pure]
   obtain ⟨h_st, h_assumptions⟩ := h_assumptions s hr1
-  obtain ⟨⟨ss | e, rng₁⟩, hr2, -⟩ := WP.spec_imp_exists h_st
-  on_goal 2 => simp only [hd, hr1, hr2, bind_tc_ok, bind_ok, uncurry_apply_pair, Result.ok.injEq,
-    and_imp, Option.mem_def, exists_and_left, forall_exists_index, forall_eq', Prod.mk.injEq,
-    forall_apply_eq_imp_iff, WP.spec_ok]
+  -- Up to `States::send`, `send` is deterministic. `States::send` may make choices: we continue
+  -- with any of its possible outcomes `(o, rng₁)`, which is the one of the post-condition.
+  simp only [hd, hr1, bind_tc_ok, Result.toChoice_ok, Choice.pure_bind, Result.ok.injEq, forall_eq']
+  refine Choice.spec_bind ((Choice.spec_iff_outcome
+    (p := fun x => States.send rngInst cryptoInst s rng ⇓ x)).mpr
+      ⟨h_st, fun _ h => h⟩) ?_
+  rintro ⟨o, rng₁⟩ hr2
+  refine Choice.spec_mono ?_ (fun result h => ⟨o, rng₁, hr2, h⟩)
+  rcases o with ss | e
+  on_goal 2 => simp only [Result.toChoice_ok, Choice.pure_bind, Std.uncurry_apply_pair, 
+    Choice.spec_pure]
   obtain ⟨h_nc, h_cs⟩ := h_assumptions ss rng₁ hr2
-  simp only [hd, hr1, hr2, bind_ok, uncurry_apply_pair, Result.ok.injEq, Prod.mk.injEq, and_imp,
-    forall_apply_eq_imp_iff, forall_eq']
+  simp only [Result.toChoice_ok, Choice.pure_bind, Std.uncurry_apply_pair, and_imp]
   have h_ser : ∀ idx, ∃ msg, serialize.Message.serialize ss.msg idx = ok msg ∧
       msg.val.map UScalar.val = serialize.messageBytes ss.msg idx.val ∧
       msg.val ≠ [] ∧ msg.index_usize 0#usize = ok 1#u8 := fun idx => by
@@ -296,43 +308,45 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
     rcases hcs with ⟨cpb, rfl, hsel⟩ | ⟨rfl, vn, rfl, hsel⟩
     on_goal 1 =>
       obtain ⟨r3, hr3, rfl⟩ := WP.spec_imp_exists (chain.Chain.from_pb_spec cpb)
-      simp only [hr3, hsel, bind_ok]
+      simp only [hr3, hsel, Result.toChoice_ok, Choice.pure_bind]
     on_goal 2 =>
       obtain ⟨r3, hr3, hcf⟩ := WP.spec_imp_exists (chain_from_version_negotiation_spec vn)
       cases Result.ok_injective (hcf.symm.trans hsel.2)
       simp only [show vn.min_version > 0#i32 from hsel.1, decide_true, Bool.true_or,
-        ↓reduceIte, hr3, bind_ok]
+        ↓reduceIte, hr3, Result.toChoice_ok, Choice.pure_bind]
     all_goals
       simp only [hsel, reduceCtorEq, false_implies, implies_true, Option.some.injEq,
         Option.mem_def, forall_eq', false_and, true_and, exists_eq_left', or_false, false_or,
         Result.ok.injEq, ← Int.not_lt, not_true_eq_false, exists_false]
-      refine WP.spec_bind (Pₘ := (c₁ = ·)) ?_ fun _ h => h ▸ ?_
+      refine Choice.spec_bind (pₘ := (c₁ = ·)) ?_ fun _ h => h ▸ ?_
       · rcases hk : ss.key with _ | k <;> simp only [hk] at hmix <;> simp [hmix]
-      simp only [he, hsk, bind_ok, uncurry_apply_pair]
+      simp only [he, hsk, Result.toChoice_ok, Choice.pure_bind, Std.uncurry_apply_pair]
       rcases r₄ with ⟨⟨i, mk⟩⟩ | err
       · obtain ⟨hwf₂, hmk⟩ := h_ok i mk rfl
         obtain ⟨vs, hvs, -⟩ := WP.spec_imp_exists (h_ip _ c₂ hsk)
         obtain ⟨msg, hmsg, hbytes, hne, hidx⟩ := h_ser i
         obtain ⟨cp, hcp, rfl⟩ := WP.spec_imp_exists (chain.Chain.into_pb_spec c₂ hwf₂)
-        simp only [hcp, hmsg, List.isEmpty_iff, hne, hidx, hvs, hmk, bind_ok, uncurry_apply_pair,
+        simp only [hcp, hmsg, List.isEmpty_iff, hne, hidx, hvs, hmk, Result.toChoice_ok,
+          Choice.pure_bind, Std.uncurry_apply_pair,
           not_false_eq_true, ↓reduceIte]
-        refine WP.spec_bind (WP.spec_refl (encode_state_pb_spec _)) fun v ⟨hdec, hv⟩ =>
-          (WP.spec_ok _).mpr ?_
+        refine Choice.spec_toChoice_bind (WP.spec_mono (WP.spec_refl (encode_state_pb_spec _))
+          fun v ⟨hdec, hv⟩ => (Choice.spec_pure _).mpr ?_)
         exact ⟨rfl, _, _, _, _, hmix, he1, hsk, hpost, _, vs, rfl, rfl, hv, hdec, hbytes, rfl⟩
-      · simp only [bind_ok, bind_tc_ok, WP.spec_ok, true_and]
+      · simp only [Result.toChoice_ok, Choice.pure_bind, Choice.spec_pure, true_and]
         exact ⟨_, _, _, _, hmix, he1, hsk, hpost, rfl⟩
   · rcases cho with _ | cpb
     · rcases vno with _ | vn
-      · exact (WP.spec_ok _).mpr ⟨rfl, fun _ _ => rfl, (fun _ ⟨_, h, _⟩ => nomatch h),
+      · exact (Choice.spec_pure _).mpr ⟨rfl, fun _ _ => rfl, (fun _ ⟨_, h, _⟩ => nomatch h),
           fun | _, .inl ⟨_, h, _⟩ | _, .inr ⟨_, _, h, _⟩ => nomatch h⟩
       by_cases h_mv : 0 < vn.min_version.val
       · obtain ⟨c | e, hr3, hcf⟩ := WP.spec_imp_exists (chain_from_version_negotiation_spec vn)
         · exact (hsrc ⟨c, .inr ⟨rfl, vn, rfl, h_mv, hcf⟩⟩).elim
         simp only [gt_iff_lt, IScalar.lt_equiv, IScalar.ofInt_val_eq, h_mv, decide_true,
           core.option.Option.is_none, Bool.true_or, ↓reduceIte, hr3, List.isEmpty_iff, ite_not,
-          bind_tc_ok, bind_ok, reduceCtorEq, false_implies, imp_self, Option.mem_def,
+          Result.toChoice_ok, Choice.pure_bind, reduceCtorEq, false_implies, imp_self,
+            Option.mem_def,
           Option.some.injEq, exists_eq_left', exists_and_left, forall_const, false_and,
-          exists_false, hcf, Result.ok.injEq, true_and, false_or, forall_eq', WP.spec_ok,
+          exists_false, hcf, Result.ok.injEq, true_and, false_or, forall_eq', Choice.spec_pure,
           imp_false, not_le, and_self]
       · obtain ⟨h_key, h_ip⟩ := h_nc ⟨rfl, vn, rfl, by omega⟩
         obtain ⟨vs, hvs, -⟩ := WP.spec_imp_exists h_ip
@@ -341,17 +355,18 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
           WP.spec_imp_exists (encode_state_pb_spec ⟨some vn, none, some (.V1 vs)⟩)
         simp only [gt_iff_lt, IScalar.lt_equiv, IScalar.ofInt_val_eq, h_mv, decide_false,
           core.option.Option.is_none, h_key, Option.isNone_none, Bool.or_true, ↓reduceIte, hmsg,
-          List.isEmpty_iff, ite_not, hvs, alloc.vec.Vec.from_val, List.isEmpty_nil, bind_ok, hv,
+          List.isEmpty_iff, ite_not, hvs, alloc.vec.Vec.from_val, List.isEmpty_nil,
+            Result.toChoice_ok, Choice.pure_bind, hv,
           hne, hidx, reduceCtorEq, false_implies, imp_self, Option.mem_def, Option.some.injEq,
           exists_eq_left', Result.ok.injEq, exists_and_left, ↓existsAndEq, true_and, forall_const,
           false_and, exists_false, and_false, or_self, exists_eq_left, implies_true, and_true,
-          WP.spec_ok, core.result.Result.Ok.injEq, hdec, hbytes, UScalar.ofNatCore_val_eq,
+          Choice.spec_pure, core.result.Result.Ok.injEq, hdec, hbytes, UScalar.ofNatCore_val_eq,
           and_self]
     · obtain ⟨c | e, hr3, hfp⟩ := WP.spec_imp_exists (chain.Chain.from_pb_spec cpb)
       · exact (hsrc ⟨c, .inl ⟨cpb, rfl, hfp.symm⟩⟩).elim
-      simp only [hr3, bind_ok, bind_tc_ok]
+      simp only [hr3, Result.toChoice_ok, Choice.pure_bind]
       simp only [reduceCtorEq, false_implies, Option.mem_def, exists_and_left, forall_exists_index,
         and_imp, Option.some.injEq, exists_eq_left', ← hfp, false_and, or_false, forall_eq',
-        true_and, WP.spec_ok, and_self]
+        true_and, Choice.spec_pure, and_self]
 
 end spqr

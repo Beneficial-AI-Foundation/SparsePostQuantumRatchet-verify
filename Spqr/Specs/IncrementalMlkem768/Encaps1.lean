@@ -79,20 +79,20 @@ namespace spqr.incremental_mlkem768
 
 open libcrux_ml_kem.mlkem768.incremental
 
-/-- If `fill_bytes` on the 32 zero bytes returns `(rng₁, b)` and `hdr` has at least 64 bytes,
-then `encaps1` returns the generator state `rng₁` and the FIPS 203 round 1 values of
-`m = msgOfArray (Array.from_slice _ b)` (the bytes of `b` if it has 32 bytes, else zeros):
-`ct1.val`, `es.val` and `ss.val` are `ct1List hdr.val h_hdr m`,
-`toU8List (stateOut hdr.val h_hdr m)` and `toU8List (ssOut hdr.val h_hdr m)`, and `ct1`, `es`
-and `ss` have 960, `encapsStateSize` and `sharedSecretSize` bytes. -/
-theorem encaps1_fill_spec {R : Type} (rngInst : rand_1.rng.Rng R)
-    (cryptoInst : rand_core_1.CryptoRng R) (hdr : alloc.vec.Vec Std.U8) (rng rng₁ : R)
-    (b : Slice Std.U8)
-    (hf : rngInst.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 32#usize 0#u8).to_slice =
-      ok (rng₁, b))
+/-- `encaps1` calls `fill_bytes` once, on 32 zero bytes, and may make choices only through this
+call. If `p` holds of what `fill_bytes` returns and `hdr` has at least 64 bytes, then `encaps1`
+returns, for a pair `(rng₁, b)` for which `p` holds, the generator state `rng₁` and the FIPS 203
+round 1 values of `m = msgOfArray (Array.from_slice _ b)`. The two theorems below are
+instances: `p` is "the result is `(rng₁, b)`" in `encaps1_fill_spec`, and `True` in
+`encaps1_spec`. -/
+theorem encaps1_spec_of_fill {R : Type} (rngInst : rand_1.rng.Rng R)
+    (cryptoInst : rand_core.CryptoRng R) (hdr : alloc.vec.Vec Std.U8) (rng : R)
+    (p : R × Slice Std.U8 → Prop)
+    (hf : rngInst.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 32#usize 0#u8).to_slice ⦃ p ⦄)
     (h_hdr : 64 ≤ hdr.val.length) :
     encaps1 rngInst cryptoInst hdr rng ⦃ (result :
         ((alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)) × R) =>
+      ∃ (rng₁ : R) (b : Slice Std.U8), p (rng₁, b) ∧
       let m := Fips203.Refinement.msgOfArray (Array.from_slice (Array.repeat 32#usize 0#u8) b)
       result.2 = rng₁ ∧
       result.1.1.val = Fips203.Refinement.ct1List hdr.val h_hdr m ∧
@@ -104,17 +104,20 @@ theorem encaps1_fill_spec {R : Type} (rngInst : rand_1.rng.Rng R)
       result.1.2.1.length = Fips203.Refinement.encapsStateSize ∧
       result.1.2.2.length = Fips203.Refinement.sharedSecretSize ⦄ := by
   unfold encaps1
-  simp only [lift, Array.to_slice_mut, uncurry_apply_pair, hf, bind_ok]
-  step*
+  simp only [lift, Array.to_slice_mut, Result.toChoice_ok, Choice.pure_bind]
+  refine Choice.spec_bind hf fun ⟨rng₁, b⟩ hp => ?_
+  simp only [Std.uncurry_apply_pair]
+  step; step; step; step; step
   simp only [alloc.vec.Vec.deref_mut]
   have h_s2 : 64 ≤ s2.length := by simp only [Slice.length, s2_post]; exact h_hdr
   have h_state : Fips203.Refinement.encapsStateSize ≤ state.slice.length := by
     change Fips203.Refinement.encapsStateSize ≤ state.val.length; scalar_tac
   have h_ss : (32 : ℕ) ≤ ss.slice.length := by
     change (32 : ℕ) ≤ ss.val.length; scalar_tac
-  step*
+  step as ⟨ct1, s5, s6, ct1_post, ct1_post1, ct1_post2⟩
   subst ct1_post
   step*
+  refine ⟨rng₁, b, hp, rfl, ?_⟩
   have h_state_len : state.slice.val.length = Fips203.Refinement.encapsStateSize := by
     change state.val.length = _
     simp only [state_post, List.length_replicate, «Fips203.Refinement.encapsStateSize_post»]
@@ -143,10 +146,41 @@ theorem encaps1_fill_spec {R : Type} (rngInst : rand_1.rng.Rng R)
     rw [ct1_post2, Fips203.Refinement.overwritePrefix_length _ _ (le_of_eq h_ss_len.symm), h_ss_len]
     rfl
 
+/-- If `fill_bytes` on the 32 zero bytes returns `(rng₁, b)` and `hdr` has at least 64 bytes,
+then `encaps1` returns the generator state `rng₁` and the FIPS 203 round 1 values of
+`m = msgOfArray (Array.from_slice _ b)` (the bytes of `b` if it has 32 bytes, else zeros):
+`ct1.val`, `es.val` and `ss.val` are `ct1List hdr.val h_hdr m`,
+`toU8List (stateOut hdr.val h_hdr m)` and `toU8List (ssOut hdr.val h_hdr m)`, and `ct1`, `es`
+and `ss` have 960, `encapsStateSize` and `sharedSecretSize` bytes. -/
+theorem encaps1_fill_spec {R : Type} (rngInst : rand_1.rng.Rng R)
+    (cryptoInst : rand_core.CryptoRng R) (hdr : alloc.vec.Vec Std.U8) (rng rng₁ : R)
+    (b : Slice Std.U8)
+    (hf : rngInst.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 32#usize 0#u8).to_slice =
+      pure (rng₁, b))
+    (h_hdr : 64 ≤ hdr.val.length) :
+    encaps1 rngInst cryptoInst hdr rng ⦃ (result :
+        ((alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)) × R) =>
+      let m := Fips203.Refinement.msgOfArray (Array.from_slice (Array.repeat 32#usize 0#u8) b)
+      result.2 = rng₁ ∧
+      result.1.1.val = Fips203.Refinement.ct1List hdr.val h_hdr m ∧
+      result.1.2.1.val =
+        Fips203.Refinement.toU8List (Fips203.Refinement.stateOut hdr.val h_hdr m) ∧
+      result.1.2.2.val =
+        Fips203.Refinement.toU8List (Fips203.Refinement.ssOut hdr.val h_hdr m) ∧
+      result.1.1.length = 960 ∧
+      result.1.2.1.length = Fips203.Refinement.encapsStateSize ∧
+      result.1.2.2.length = Fips203.Refinement.sharedSecretSize ⦄ := by
+  refine Choice.spec_mono (encaps1_spec_of_fill rngInst cryptoInst hdr rng (· = (rng₁, b))
+    (by rw [hf]; exact (Choice.spec_pure _).mpr rfl) h_hdr) ?_
+  rintro r ⟨rng₁', b', hp, h⟩
+  cases hp
+  exact h
+
 /-- **Spec theorem for `incremental_mlkem768.encaps1`**:
 
-Assuming `fill_bytes` is panic-free and `64 ≤ hdr.len()` (the Rust precondition is
-`hdr.len() == 64`), `encaps1` returns `((ct1, es, ss), rng')` where there is a 32-byte message `m`
+Assuming `fill_bytes` is panic-free whatever it chooses and `64 ≤ hdr.len()` (the Rust
+precondition is `hdr.len() == 64`), `encaps1` returns `((ct1, es, ss), rng')` where there is a
+32-byte message `m`
 (`encaps1_fill_spec` names it: the buffer that `fill_bytes` returned, or zeros if it does not
 have 32 bytes) such that, with
 `(K, c₁, (ŷ, e₂, m)) = mlkemEncapsPhase1 (ρ, h) m` for the header `(ρ, h) = (hdr[0:32], hdr[32:64])`
@@ -160,10 +194,10 @@ have 32 bytes) such that, with
 
 The names are in `Fips203.Refinement`. -/
 theorem encaps1_spec {R : Type} (rngInst : rand_1.rng.Rng R)
-    (cryptoInst : rand_core_1.CryptoRng R) (hdr : alloc.vec.Vec Std.U8) (rng : R)
+    (cryptoInst : rand_core.CryptoRng R) (hdr : alloc.vec.Vec Std.U8) (rng : R)
     (h_hdr : 64 ≤ hdr.val.length)
     (h_fill : ∀ (r : R) (s : Slice Std.U8),
-      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ fun _ => True ⦄) :
+      rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ _ => True ⦄) :
     encaps1 rngInst cryptoInst hdr rng ⦃ (result :
         ((alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8) × (alloc.vec.Vec Std.U8)) × R) =>
       (∃ m : Fin 32 → UInt8,
@@ -175,10 +209,9 @@ theorem encaps1_spec {R : Type} (rngInst : rand_1.rng.Rng R)
       result.1.1.length = 960 ∧
       result.1.2.1.length = Fips203.Refinement.encapsStateSize ∧
       result.1.2.2.length = Fips203.Refinement.sharedSecretSize ⦄ := by
-  obtain ⟨⟨rng₁, b⟩, hf, -⟩ :=
-    WP.spec_imp_exists (h_fill rng (Array.repeat 32#usize 0#u8).to_slice)
-  refine WP.spec_mono (encaps1_fill_spec rngInst cryptoInst hdr rng rng₁ b hf h_hdr) ?_
-  rintro r ⟨-, hct1, hes, hss, h1, h2, h3⟩
+  refine Choice.spec_mono
+    (encaps1_spec_of_fill rngInst cryptoInst hdr rng (fun _ => True) (h_fill _ _) h_hdr) ?_
+  rintro r ⟨_, _, -, -, hct1, hes, hss, h1, h2, h3⟩
   exact ⟨⟨_, hct1, hes, hss⟩, h1, h2, h3⟩
 
 end spqr.incremental_mlkem768

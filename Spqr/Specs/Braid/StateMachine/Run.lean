@@ -24,11 +24,15 @@ open Aeneas Aeneas.Std Result
 namespace spqr.v1.chunked.states
 
 /-- One successful call of one party: a `send` with some RNG, or a `recv` of some
-message, that returns `Ok` at both the Aeneas and the Rust level. -/
+message, that returns `Ok` at both the Aeneas and the Rust level.
+
+A generator may make choices, so `send` may have several possible outcomes: a `send` step is
+one of them (`Choice.Outcome`). For a generator which makes no choice it is the result of
+`send`. -/
 inductive Step : States → States → Option EpochSecret → Prop
-  | send {s : States} {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+  | send {s : States} {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
       (rng rng' : R) (r : v1.chunked.states.Send) :
-      States.send i₁ i₂ s rng = ok (.Ok r, rng') → Step s r.state r.key
+      States.send i₁ i₂ s rng ⇓ (.Ok r, rng') → Step s r.state r.key
   | recv {s : States} (msg : Message) (r : v1.chunked.states.Recv) :
       States.recv s msg = ok (.Ok r) → Step s r.state r.key
 
