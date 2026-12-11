@@ -92,7 +92,9 @@ public import Spqr.Math.Poly.Lagrange.CondProdLinearFactors
 public import Spqr.Math.Poly.Lagrange.CountNonSkip
 public import Spqr.Math.Poly.Lagrange.DenomProd
 public import Spqr.Math.Poly.Lagrange.EvalAtNode
+public import Spqr.Math.Poly.Lagrange.InterpolantNodes
 public import Spqr.Math.Poly.Lagrange.InterpolantSum
+public import Spqr.Math.Poly.Lagrange.ScaledBasisDegree
 public import Spqr.Math.Poly.LinearFactors.Basic
 public import Spqr.Math.Poly.LinearFactors.Degree
 public import Spqr.Math.Poly.ModByMonic
@@ -246,8 +248,10 @@ public import Spqr.Specs.Encoding.Polynomial.PolyConst.MultXdiff
 public import Spqr.Specs.Encoding.Polynomial.PolyConst.ToPoly
 public import Spqr.Specs.Encoding.Polynomial.PolyConst.ZEROS
 public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.AddChunk
+public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.AddChunkInsertPt
 public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.CallMut
 public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.CallOnce
+public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.DecodeAnyN
 public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.DecodedMessage.CallMut
 public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.DecodedMessage.CallOnce
 public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.DecodedMessage.DecodedMessage
