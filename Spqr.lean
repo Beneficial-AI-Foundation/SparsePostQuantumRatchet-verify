@@ -413,6 +413,7 @@ public import Spqr.Specs.V1.Chunked.States.Serialize.U8.From
 public import Spqr.Specs.V1.Chunked.States.States.InitB
 public import Spqr.Specs.V1.Chunked.States.States.InitA
 public import Spqr.Specs.V1.Chunked.States.States.Recv
+public import Spqr.Specs.V1.Chunked.States.States.Send
 public import Spqr.Specs.V1.Unchunked.SendCt.Ct1Sent.RecvEk
 public import Spqr.Specs.V1.Unchunked.SendCt.Ct1SentEkReceived.SendCt2
 public import Spqr.Specs.V1.Unchunked.SendCt.Ct2Sent.RecvNextEpoch
