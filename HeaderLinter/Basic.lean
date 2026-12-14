@@ -441,7 +441,7 @@ def headerLinter : Linter where run := withSetOptionIn fun stx ↦ do
   -- Report on broad or duplicate imports.
   broadImportsCheck importIds mainModule
   duplicateImportsCheck imports
-  let errors ← Mathlib.Linter.directoryDependencyCheck mainModule
+  let errors ← Mathlib.Linter.directoryDependencyCheck "." mainModule
   if errors.size > 0 then
     let mut msgs := ""
     for msg in errors do

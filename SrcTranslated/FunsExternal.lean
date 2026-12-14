@@ -357,15 +357,15 @@ theorem try_from_spec (value : U64) :
 
 end U32.Insts.CoreConvertTryFromU64TryFromIntError
 
-/-- [core::fmt::{core::fmt::Formatter<'a>}::debug_struct_field2_finish]:
-    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2466:4-2473:15
-    Name pattern: [core::fmt::{core::fmt::Formatter<'a>}::debug_struct_field2_finish] -/
-@[rust_fun "core::fmt::{core::fmt::Formatter<'a>}::debug_struct_field2_finish"]
-noncomputable opaque core.fmt.Formatter.debug_struct_field2_finish
+/-- [core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str]:
+    Source: '/rustc/library/core/src/fmt/mod.rs', lines 2669:4-2673:15
+    Name pattern: [core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str] -/
+@[rust_fun
+  "core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str"]
+noncomputable opaque core.fmt.Formatter.debug_c_like_enum_write_str
   :
-  core.fmt.Formatter → Str → Str → Dyn (fun _dyn => core.fmt.Debug _dyn)
-    → Str → Dyn (fun _dyn => core.fmt.Debug _dyn) → Result
-    ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter)
+  core.fmt.Formatter → Str → Std.Usize → Result ((core.result.Result Unit
+    core.fmt.Error) × core.fmt.Formatter)
 
 /-- [core::fmt::{core::fmt::Display for &0 (T)}::fmt]:
     Source: '/rustc/library/core/src/fmt/mod.rs', lines 2865:12-2865:58
@@ -1659,20 +1659,23 @@ theorem alloc.vec.Vec.clear_spec
     alloc.vec.Vec.clear A v ⦃ nv => nv.val = [] ⦄ := by
   simp [alloc.vec.Vec.clear, alloc.vec.Vec.new]
 
-/-- [alloc::vec::{alloc::vec::Vec<T>}::is_empty]:
-    Source: '/rustc/library/alloc/src/vec/mod.rs', lines 2956:4-2956:40
-    Name pattern: [alloc::vec::{alloc::vec::Vec<@T>}::is_empty] -/
-@[rust_fun "alloc::vec::{alloc::vec::Vec<@T>}::is_empty"]
-def alloc.vec.Vec.is_empty
-  {T : Type} (A : Type) : alloc.vec.Vec T → Result Bool :=
-  fun v => ok v.val.isEmpty
+/-- `Vec::is_empty` on the underlying list. Aeneas models it on the length
+(`ok (decide (v.length = 0))`); this is the form used in this project. -/
+theorem alloc.vec.Vec.is_empty_eq {T : Type} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.is_empty v = ok v.val.isEmpty := by
+  have h : ∀ l : List T, decide (l.length = 0) = l.isEmpty := by intro l; cases l <;> simp
+  simp only [alloc.vec.Vec.is_empty, alloc.vec.Vec.length]
+  exact congrArg ok (h _)
 
-/-- **Spec theorem for `Vec::is_empty`**: `true` iff the underlying list is empty. -/
+/-- **Spec theorem for `Vec::is_empty`**: `true` iff the underlying list is empty.
+
+`Vec::is_empty` itself is modelled by Aeneas (`Aeneas.Std.alloc.vec.Vec.is_empty`); this states
+its spec on the underlying list, the form used in this project. -/
 @[step]
 theorem alloc.vec.Vec.is_empty_spec
-    {T : Type} (A : Type) (v : alloc.vec.Vec T) :
-    alloc.vec.Vec.is_empty A v ⦃ b => b = v.val.isEmpty ⦄ := by
-  simp [alloc.vec.Vec.is_empty]
+    {T : Type} (v : alloc.vec.Vec T) :
+    alloc.vec.Vec.is_empty v ⦃ b => b = v.val.isEmpty ⦄ := by
+  simp [alloc.vec.Vec.is_empty_eq]
 
 /-- [alloc::vec::{alloc::vec::Vec<T>}::split_off]:
     Source: '/rustc/library/alloc/src/vec/mod.rs', lines 2989:4-2991:17

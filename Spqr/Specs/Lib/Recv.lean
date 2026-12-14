@@ -117,7 +117,7 @@ theorem recv_spec_v0 (state msg : alloc.vec.Vec U8)
   -- An empty message parses to the default preamble (`version = 0`).
   have hpre : ∃ mp : MsgPreamble, msg_preamble msg = ok (.Ok mp) ∧ mp.version = 0#u8 := by
     unfold msg_preamble
-    simp only [alloc.vec.Vec.is_empty, bind_ok, List.isEmpty_iff, h_msg_empty, ↓reduceIte]
+    simp only [alloc.vec.Vec.is_empty_eq, bind_ok, List.isEmpty_iff, h_msg_empty, ↓reduceIte]
     obtain ⟨s, hs, -⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_RangeFull_spec msg)
     rw [hs]
     exact ⟨{ version := 0#u8, epoch := 0#u64, index := 0#u32, remaining := s }, by simp, rfl⟩
@@ -126,7 +126,7 @@ theorem recv_spec_v0 (state msg : alloc.vec.Vec U8)
   have hdec : decode_state state =
       ok (.Ok { version_negotiation := none, chain := none, inner := none }) := by
     unfold decode_state
-    simp [alloc.vec.Vec.is_empty, h_empty]
+    simp [alloc.vec.Vec.is_empty_eq, h_empty]
   -- The discriminant of `V0` cast to `u8` is `0`.
   have hcv : IScalar.hcast UScalarTy.U8 (read_discriminant proto.pq_ratchet.Version.V0) = 0#u8 := by
     decide
@@ -291,7 +291,7 @@ theorem recv_spec_empty_state (state msg : alloc.vec.Vec U8)
   have hdec : decode_state state =
       ok (.Ok { version_negotiation := none, chain := none, inner := none }) := by
     unfold decode_state
-    simp [alloc.vec.Vec.is_empty, h_empty]
+    simp [alloc.vec.Vec.is_empty_eq, h_empty]
   obtain ⟨r, hr, hpost⟩ := WP.spec_imp_exists (msg_preamble_spec msg)
   cases r with
   | Ok mp =>
@@ -461,7 +461,7 @@ noncomputable def recvV1Model (mp : MsgPreamble)
             let cpb ← chain.Chain.into_pb c2
             let bytes ← encode_state_pb
               { version_negotiation := none, chain := some cpb, inner := some (.V1 vs) }
-            let b ← alloc.vec.Vec.is_empty alloc.alloc.Global k
+            let b ← alloc.vec.Vec.is_empty k
             if b then ok (.Ok { state := bytes, key := none })
             else ok (.Ok { state := bytes, key := some k })
 
@@ -806,13 +806,13 @@ theorem recvV1Model_spec (mp : MsgPreamble)
     let cpb ← chain.Chain.into_pb c2
     let bytes ← encode_state_pb
       { version_negotiation := none, chain := some cpb, inner := some (.V1 vs) }
-    let b ← alloc.vec.Vec.is_empty alloc.alloc.Global k
+    let b ← alloc.vec.Vec.is_empty k
     if b then ok (core.result.Result.Ok (E := Error) (Recv.mk bytes none))
     else ok (core.result.Result.Ok (E := Error) (Recv.mk bytes (some k)))) ⦃ _ ⦄
   obtain ⟨vs, hvs, hok⟩ := WP.bind_spec_true hok
   obtain ⟨cpb, hcpb, hok⟩ := WP.bind_spec_true hok
   obtain ⟨bytes, hb, hok⟩ := WP.bind_spec_true hok
-  simp only [hvs, hcpb, hb, bind_ok, alloc.vec.Vec.is_empty]
+  simp only [hvs, hcpb, hb, bind_ok, alloc.vec.Vec.is_empty_eq]
   by_cases hkv : k.val = []
   · simp only [List.isEmpty_iff, hkv, ↓reduceIte, WP.spec_ok]; unfold recvV1Post
     exact ⟨_, hmr, _, hsr, _, hrr, _, hep, _, hcr, _, hc1, _, _, hk, vs, cpb, bytes, hvs, hcpb,

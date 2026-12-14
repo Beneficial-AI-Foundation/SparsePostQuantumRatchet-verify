@@ -92,6 +92,7 @@ theorem body_spec
     · simp_all only [alloc.vec.Vec.set_val_eq, degree]
       refine ⟨ i, v, by grind⟩
     · simp_all [degree]
+    · exact ⟨i, v, by simp_all [degree]⟩
 
 /-! # Spec theorem for `Poly::add_assign`: loop 0
 

@@ -80,9 +80,9 @@ def keyFloor : States → Nat
 
 The second case is transition (7) of the ML-KEM Braid spec, §2.5, marked in
 *HeaderReceived.Send* on p. 18. -/
-theorem send_step {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+theorem send_step {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     (s : States) (rng rng' : R) (r : v1.chunked.states.Send)
-    (h : States.send i₁ i₂ s rng = ok (.Ok r, rng')) :
+    (h : States.send i₁ i₂ s rng ⇓ (.Ok r, rng')) :
     match (generalizing := false) r.key with
     | none => keyFloor r.state = keyFloor s
     | some k => ∃ st st', s = .HeaderReceived st ∧ r.state = .Ct1Sampled st' ∧
@@ -91,8 +91,9 @@ theorem send_step {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Crypt
     send_ek.HeaderSent.epoch,
     send_ek.Ct1Received.epoch, send_ek.EkSentCt1Received.epoch, send_ct.NoHeaderReceived.epoch,
     send_ct.HeaderReceived.epoch, send_ct.Ct1Sampled.epoch, send_ct.EkReceivedCt1Sampled.epoch,
-    send_ct.Ct1Acknowledged.epoch, send_ct.Ct2Sampled.epoch, bind_ok, bind_eq_ok,
-    Prod.exists, uncurry_apply_pair, ok.injEq, Prod.mk.injEq, core.result.Result.Ok.injEq,
+    send_ct.Ct1Acknowledged.epoch, send_ct.Ct2Sampled.epoch, Result.toChoice_ok, Choice.pure_bind,
+    Choice.outcome_bind, Choice.uncurry_eq, Choice.outcome_toChoice, Choice.outcome_pure,
+    Prod.exists, Prod.mk.injEq, core.result.Result.Ok.injEq,
     exists_eq_right_right] at h
   case EkSentCt1Received | NoHeaderReceived | Ct1Acknowledged =>
     obtain ⟨rfl, -⟩ := h
@@ -237,9 +238,9 @@ theorem recv_step (s : States) (msg : Message) (r : v1.chunked.states.Recv)
 carries the epoch of `st`, and the new state is `Ct1Sampled` at that same epoch. This is
 transition (7) of the ML-KEM Braid spec, §2.5, marked in *HeaderReceived.Send* on
 p. 18. -/
-theorem send_key_epoch {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+theorem send_key_epoch {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     (s : States) (rng rng' : R) (r : v1.chunked.states.Send) (k : EpochSecret)
-    (h : States.send i₁ i₂ s rng = ok (.Ok r, rng')) (hk : r.key = some k) :
+    (h : States.send i₁ i₂ s rng ⇓ (.Ok r, rng')) (hk : r.key = some k) :
     ∃ st st', s = .HeaderReceived st ∧ r.state = .Ct1Sampled st' ∧
       k.epoch = st.uc.epoch ∧ st'.uc.epoch = st.uc.epoch := by
   have := send_step i₁ i₂ s rng rng' r h
@@ -263,11 +264,13 @@ theorem recv_key_epoch (s : States) (msg : Message) (r : v1.chunked.states.Recv)
 /-- A successful `send` from `HeaderReceived` emits a key. With `send_key_epoch`, a `send`
 emits a key exactly when it starts from `HeaderReceived`. -/
 theorem send_HeaderReceived_key_isSome {R : Type} (i₁ : rand_1.rng.Rng R)
-    (i₂ : rand_core_1.CryptoRng R) (st : v1.chunked.send_ct.HeaderReceived) (rng rng' : R)
+    (i₂ : rand_core.CryptoRng R) (st : v1.chunked.send_ct.HeaderReceived) (rng rng' : R)
     (r : v1.chunked.states.Send)
-    (h : States.send i₁ i₂ (.HeaderReceived st) rng = ok (.Ok r, rng')) : r.key.isSome := by
-  simp only [States.send, bind_eq_ok, Prod.exists, uncurry_apply_pair, ok.injEq, Prod.mk.injEq,
-    core.result.Result.Ok.injEq, exists_eq_right_right] at h
+    (h : States.send i₁ i₂ (.HeaderReceived st) rng ⇓ (.Ok r,
+      rng')) : r.key.isSome := by
+  simp only [States.send, Choice.outcome_bind, Choice.uncurry_eq, Choice.outcome_toChoice,
+    Choice.outcome_pure,
+    Prod.exists, Prod.mk.injEq, core.result.Result.Ok.injEq, exists_eq_right_right] at h
   obtain ⟨_, -, _, _, _, -, rfl⟩ := h
   rfl
 
@@ -296,9 +299,9 @@ theorem recv_EkSentCt1Received_key_isSome (st : v1.chunked.send_ek.EkSentCt1Rece
       rfl
 
 /-- A `send` that emits no key keeps `keyFloor`. -/
-theorem send_keyFloor {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+theorem send_keyFloor {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     (s : States) (rng rng' : R) (r : v1.chunked.states.Send)
-    (h : States.send i₁ i₂ s rng = ok (.Ok r, rng')) (hk : r.key = none) :
+    (h : States.send i₁ i₂ s rng ⇓ (.Ok r, rng')) (hk : r.key = none) :
     keyFloor r.state = keyFloor s := by
   have := send_step i₁ i₂ s rng rng' r h
   rw [hk] at this

@@ -6,6 +6,7 @@ Authors: Lacramioara Astefanoaei
 module
 
 public import Spqr.Specs.Braid.StateMachine.Refinement
+public import Spqr.Specs.Braid.StateMachine.ConstRng
 public import Spqr.Specs.IncrementalMlkem768.Generate
 public import Spqr.Specs.IncrementalMlkem768.Encaps1
 import all SrcTranslated.Funs
@@ -56,25 +57,29 @@ noncomputable def fipsEncaps1 (hdr r : Bytes) : Bytes × Bytes × Bytes :=
       Fips203.Refinement.toU8List (Fips203.Refinement.ssOut hdr h (bytesOf 32 r)))
   else ([], [], [])
 
-/-- `CodeAgrees P`, and for a generator of any type: if `generate` succeeds and its `fill_bytes`
-call on 64 zero bytes returned a 64-byte buffer, then `KeyGen` of `P` on that buffer gives the
-keys of `generate`; if `encaps1` succeeds on `hdr` and its `fill_bytes` call on 32 zero bytes
-returned a 32-byte buffer, then `Encaps1` of `P` on `hdr` and that buffer gives the output of
-`encaps1`. -/
+/-- `CodeAgrees P`, and for a generator of any type: if `generate` can return some keys and
+its `fill_bytes` call on 64 zero bytes returns a 64-byte buffer, then `KeyGen` of `P` on that
+buffer gives the keys of `generate`; if `encaps1` can return some output on `hdr` and its
+`fill_bytes` call on 32 zero bytes returns a 32-byte buffer, then `Encaps1` of `P` on `hdr` and
+that buffer gives the output of `encaps1`.
+
+A generator may make choices, so `generate` and `encaps1` may have several possible outcomes
+(`Choice.Outcome`). The hypothesis on `fill_bytes` is an equation: this call makes no choice
+and returns that buffer. -/
 structure SeededAgrees (P : CodePrims) : Prop extends CodeAgrees P where
-  keyGen_seed : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+  keyGen_seed : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     (rng rng₁ rng' : R) (buf : Slice Std.U8) (k : incremental_mlkem768.Keys),
     i₁.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 64#usize 0#u8).to_slice =
-      ok (rng₁, buf) →
+      pure (rng₁, buf) →
     buf.length = 64 →
-    incremental_mlkem768.generate i₁ i₂ rng = ok (k, rng') →
+    incremental_mlkem768.generate i₁ i₂ rng ⇓ (k, rng') →
     P.keyGen buf.val = (k.dk.val, k.hdr.val, k.ek.val)
-  encaps1_seed : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+  encaps1_seed : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     (rng rng₁ rng' : R) (buf : Slice Std.U8) (hdr ct1 es ss : alloc.vec.Vec Std.U8),
     i₁.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 32#usize 0#u8).to_slice =
-      ok (rng₁, buf) →
+      pure (rng₁, buf) →
     buf.length = 32 →
-    incremental_mlkem768.encaps1 i₁ i₂ hdr rng = ok ((ct1, es, ss), rng') →
+    incremental_mlkem768.encaps1 i₁ i₂ hdr rng ⇓ ((ct1, es, ss), rng') →
     P.encaps1 hdr.val buf.val = (es.val, ct1.val, ss.val)
 
 /-- The seeded instance: `KeyGen` is `fipsKeyGen`, `Encaps1` is `fipsEncaps1`, and every other
@@ -104,40 +109,42 @@ theorem bytesOf_msgOfArray (a : Array Std.U8 32#usize) :
 
 /-! ## Successful calls -/
 
-/-- A successful `generate` made a successful `fill_bytes` call on the 64 zero bytes, and
-returned the FIPS 203 key pair of the seed `Array.from_slice` read from the returned buffer
-(zeros if it does not have 64 bytes). -/
-theorem generate_ok_fill {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+/-- If `generate` can return `(k, rng')`, then its `fill_bytes` call on the 64 zero bytes can
+return `rng'` and a buffer `b`, and `k` is the FIPS 203 key pair of the seed `Array.from_slice`
+read from `b` (zeros if it does not have 64 bytes). -/
+theorem generate_ok_fill {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     (rng rng' : R) (k : incremental_mlkem768.Keys)
-    (h : incremental_mlkem768.generate i₁ i₂ rng = ok (k, rng')) :
+    (h : incremental_mlkem768.generate i₁ i₂ rng ⇓ (k, rng')) :
     ∃ b : Slice Std.U8,
-      i₁.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 64#usize 0#u8).to_slice =
-        ok (rng', b) ∧
+      
+        i₁.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 64#usize 0#u8).to_slice ⇓
+        (rng', b) ∧
       fipsKeyGen (Array.from_slice (Array.repeat 64#usize 0#u8) b).val =
         (k.dk.val, k.hdr.val, k.ek.val) := by
-  have h0 := h
-  simp only [incremental_mlkem768.generate, lift, Array.to_slice_mut, bind_ok,
-    uncurry_apply_pair, Result.bind_eq_ok] at h0
-  obtain ⟨⟨r1, b⟩, hf, -⟩ := h0
+  simp only [incremental_mlkem768.generate, lift, Array.to_slice_mut, Result.toChoice_ok,
+    Choice.pure_bind, Choice.outcome_bind, Choice.uncurry_eq] at h
+  obtain ⟨⟨r1, b⟩, hf, hrest⟩ := h
+  -- The rest of `generate` is `generate` with the generator which returns `(r1, b)`
+  have h' : incremental_mlkem768.generate (retRng r1 b) i₂ rng ⇓ (k, rng') := by
+    simp only [incremental_mlkem768.generate, lift, Array.to_slice_mut, Result.toChoice_ok,
+      Choice.pure_bind, retRng, retCore, Choice.outcome_bind, Choice.uncurry_eq]
+    exact hrest
   obtain ⟨hr, hdk, hek, hhdr, -⟩ :=
-    WP.post_of_ok (incremental_mlkem768.generate_fill_spec i₁ i₂ rng r1 b hf) h
+    Choice.spec_outcome (incremental_mlkem768.generate_fill_spec (retRng r1 b) i₂ rng r1 b rfl) h'
   simp only at hr
   subst hr
   refine ⟨b, hf, ?_⟩
   simp only [fipsKeyGen, bytesOf_seedOfArray, hdk, hhdr, hek]
 
-/-- If `encaps1` succeeds on `hdr`, then `hdr` has at least 64 bytes. -/
-theorem encaps1_ok_hdr {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+/-- If `encaps1` can return on `hdr`, then `hdr` has at least 64 bytes. -/
+theorem encaps1_ok_hdr {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     (hdr : alloc.vec.Vec Std.U8) (rng rng' : R) (ct1 es ss : alloc.vec.Vec Std.U8)
-    (h : incremental_mlkem768.encaps1 i₁ i₂ hdr rng = ok ((ct1, es, ss), rng')) :
+    (h : incremental_mlkem768.encaps1 i₁ i₂ hdr rng ⇓ ((ct1, es, ss), rng')) :
     64 ≤ hdr.val.length := by
-  simp only [incremental_mlkem768.encaps1, lift, Array.to_slice_mut, bind_ok,
-    uncurry_apply_pair, Result.bind_eq_ok] at h
-  obtain ⟨⟨r1, s1⟩, -, h1⟩ := h
-  simp only [uncurry_apply_pair, alloc.vec.Vec.deref_mut, Result.bind_eq_ok] at h1
-  obtain ⟨_, -, _, -, _, -, _, -, s2, hs2, ⟨c1, s5, s6⟩, he, h2⟩ := h1
-  simp only [uncurry_apply_pair, Result.bind_eq_ok] at h2
-  obtain ⟨c, hc, -⟩ := h2
+  simp only [incremental_mlkem768.encaps1, lift, Array.to_slice_mut, Result.toChoice_ok,
+    Choice.pure_bind, alloc.vec.Vec.deref_mut, Choice.outcome_bind, Choice.uncurry_eq,
+      Choice.outcome_toChoice] at h
+  obtain ⟨⟨r1, s1⟩, -, _, -, _, -, _, -, _, -, s2, hs2, ⟨c1, s5, s6⟩, he, c, hc, -⟩ := h
   simp only [alloc.vec.Vec.as_slice, Result.ok.injEq] at hs2
   subst hs2
   by_contra hlt
@@ -148,24 +155,30 @@ theorem encaps1_ok_hdr {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.
   simp only [core.result.Result.expect] at hc
   exact fail_not_ok hc
 
-/-- A successful `encaps1` made a successful `fill_bytes` call on the 32 zero bytes, and
-returned the FIPS 203 round 1 values of the message `Array.from_slice` read from the returned
-buffer (zeros if it does not have 32 bytes). -/
-theorem encaps1_ok_fill {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R)
+/-- If `encaps1` can return `((ct1, es, ss), rng')` on `hdr`, then its `fill_bytes` call on the
+32 zero bytes can return `rng'` and a buffer `b`, and the output is the FIPS 203 round 1 values
+of the message `Array.from_slice` read from `b` (zeros if it does not have 32 bytes). -/
+theorem encaps1_ok_fill {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R)
     (hdr : alloc.vec.Vec Std.U8) (rng rng' : R) (ct1 es ss : alloc.vec.Vec Std.U8)
-    (h : incremental_mlkem768.encaps1 i₁ i₂ hdr rng = ok ((ct1, es, ss), rng')) :
+    (h : incremental_mlkem768.encaps1 i₁ i₂ hdr rng ⇓ ((ct1, es, ss), rng')) :
     ∃ b : Slice Std.U8,
-      i₁.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 32#usize 0#u8).to_slice =
-        ok (rng', b) ∧
+      
+        i₁.rand_core_1RngCoreInst.fill_bytes rng (Array.repeat 32#usize 0#u8).to_slice ⇓
+        (rng', b) ∧
       fipsEncaps1 hdr.val (Array.from_slice (Array.repeat 32#usize 0#u8) b).val =
         (es.val, ct1.val, ss.val) := by
   have h64 := encaps1_ok_hdr i₁ i₂ hdr rng rng' ct1 es ss h
-  have h0 := h
-  simp only [incremental_mlkem768.encaps1, lift, Array.to_slice_mut, bind_ok,
-    uncurry_apply_pair, Result.bind_eq_ok] at h0
-  obtain ⟨⟨r1, b⟩, hf, -⟩ := h0
-  obtain ⟨hr, hct1, hes, hss, -⟩ :=
-    WP.post_of_ok (incremental_mlkem768.encaps1_fill_spec i₁ i₂ hdr rng r1 b hf h64) h
+  simp only [incremental_mlkem768.encaps1, lift, Array.to_slice_mut, Result.toChoice_ok,
+    Choice.pure_bind, Choice.outcome_bind, Choice.uncurry_eq] at h
+  obtain ⟨⟨r1, b⟩, hf, hrest⟩ := h
+  -- The rest of `encaps1` is `encaps1` with the generator which returns `(r1, b)`
+  have h' : incremental_mlkem768.encaps1 (retRng r1 b) i₂ hdr rng ⇓
+      ((ct1, es, ss), rng') := by
+    simp only [incremental_mlkem768.encaps1, lift, Array.to_slice_mut, Result.toChoice_ok,
+      Choice.pure_bind, retRng, retCore, Choice.outcome_bind, Choice.uncurry_eq]
+    exact hrest
+  obtain ⟨hr, hct1, hes, hss, -⟩ := Choice.spec_outcome
+    (incremental_mlkem768.encaps1_fill_spec (retRng r1 b) i₂ hdr rng r1 b rfl h64) h'
   simp only at hr
   subst hr
   refine ⟨b, hf, ?_⟩
@@ -178,13 +191,13 @@ theorem encaps1_ok_fill {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1
 reach every output of `generate` and `encaps1` gives an instance that agrees with the code. -/
 theorem codeAgrees_with (P : CodePrims) (hP : CodeAgrees P) (kg : Bytes → Bytes × Bytes × Bytes)
     (e1 : Bytes → Bytes → Bytes × Bytes × Bytes)
-    (hkg : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (rng rng' : R)
+    (hkg : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R) (rng rng' : R)
       (k : incremental_mlkem768.Keys),
-      incremental_mlkem768.generate i₁ i₂ rng = ok (k, rng') →
+      incremental_mlkem768.generate i₁ i₂ rng ⇓ (k, rng') →
       ∃ r, kg r = (k.dk.val, k.hdr.val, k.ek.val))
-    (he1 : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.CryptoRng R) (rng rng' : R)
+    (he1 : ∀ {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core.CryptoRng R) (rng rng' : R)
       (hdr ct1 es ss : alloc.vec.Vec Std.U8),
-      incremental_mlkem768.encaps1 i₁ i₂ hdr rng = ok ((ct1, es, ss), rng') →
+      incremental_mlkem768.encaps1 i₁ i₂ hdr rng ⇓ ((ct1, es, ss), rng') →
       ∃ r, e1 hdr.val r = (es.val, ct1.val, ss.val)) :
     CodeAgrees { P with keyGen := kg, encaps1 := e1 } :=
   { hP with keyGen := hkg, encaps1 := he1 }
@@ -201,13 +214,13 @@ theorem seededAgrees : SeededAgrees seededPrims := by
     exact ⟨_, he⟩
   · intro R i₁ i₂ rng rng₁ rng' buf k hf hlen h
     obtain ⟨b, hf', hk⟩ := generate_ok_fill i₁ i₂ rng rng' k h
-    rw [hf, Result.ok.injEq, Prod.mk.injEq] at hf'
+    rw [hf, Choice.outcome_pure, Prod.mk.injEq] at hf'
     obtain ⟨-, rfl⟩ := hf'
     rw [Array.from_slice_val _ _ hlen] at hk
     exact hk
   · intro R i₁ i₂ rng rng₁ rng' buf hdr ct1 es ss hf hlen h
     obtain ⟨b, hf', he⟩ := encaps1_ok_fill i₁ i₂ hdr rng rng' ct1 es ss h
-    rw [hf, Result.ok.injEq, Prod.mk.injEq] at hf'
+    rw [hf, Choice.outcome_pure, Prod.mk.injEq] at hf'
     obtain ⟨-, rfl⟩ := hf'
     rw [Array.from_slice_val _ _ hlen] at he
     exact he
