@@ -17,6 +17,9 @@ permissions:
   pull-requests: write
   checks: read
   actions: read
+  # Keyless model access: the bot's job exchanges this job's GitHub OIDC token for a short-lived
+  # Claude token under the Console federation rule below. On its own it grants nothing.
+  id-token: write
 jobs:
   self-heal:
     # Only a failed (or timed-out) Lean build, or a passed extraction (it may finish after the Lean
@@ -31,12 +34,17 @@ jobs:
     concurrency:
       group: self-heal-${{ github.event.workflow_run.pull_requests[0].number || inputs.pr }}
       cancel-in-progress: true
-    uses: Beneficial-AI-Foundation/self-healing-fv/.github/workflows/pr-repair.yml@fbfcd771f307426ec3c50facbfec40239001b0fe
+    uses: Beneficial-AI-Foundation/self-healing-fv/.github/workflows/pr-repair.yml@16dac5d0f247f89cf1d17c9edc8892641db3631c
     with:
       target: spqr
       pr: ${{ github.event.workflow_run.pull_requests[0].number || inputs.pr }}
       per_run_usd: "15"
+      # The bot's Claude Console federation rule (self-healing-fv-bot-spqr). Not secrets: IDs only.
+      # It accepts only this workflow on main. While these are set, the bot uses no key.
+      anthropic_federation_rule_id: fdrl_01HtruEKQLtHKmMANCM3UZVE
+      anthropic_organization_id: f6892644-0747-43ab-a6ed-3956ac127614
+      anthropic_workspace_id: wrkspc_01WedezX8JK3NVUHuP8DtMoG
+      anthropic_service_account_id: svac_01PGN84nX5ooUFGNtC6vXCMU
     secrets:
-      # The bot's own key (not shared with other workflows), so its cost is its own row in the
-      # Console; the repo's ANTHROPIC_API_KEY stays for other workflows.
+      # The bot's own key, unused while the IDs above are set; it goes once a keyless run has worked.
       ANTHROPIC_API_KEY: ${{ secrets.SHFV_ANTHROPIC_API_KEY }}
