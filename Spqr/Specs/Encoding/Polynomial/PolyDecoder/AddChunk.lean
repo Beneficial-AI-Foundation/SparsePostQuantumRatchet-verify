@@ -48,7 +48,8 @@ open Aeneas Aeneas.Std Result spqr.encoding.polynomial spqr.encoding.gf
 
 namespace spqr.encoding.polynomial.PolyDecoder.Insts.SpqrEncodingDecoder.add_chunk_loop
 
-private theorem u8_shl8_mod_u16_size (b : U8) :
+/-- For a byte `b`, `b <<< 8 % U16.size = b * 256`. -/
+theorem u8_shl8_mod_u16_size (b : U8) :
     b.val <<< 8 % U16.size = b.val * 256 := by
   have hb : b.val ≤ 255 := by scalar_tac
   rw [Nat.shiftLeft_eq]
