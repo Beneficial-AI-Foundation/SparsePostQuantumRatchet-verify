@@ -304,6 +304,7 @@ public import Spqr.Specs.Lib.InitInner
 public import Spqr.Specs.Lib.InitialState
 public import Spqr.Specs.Lib.MsgPreamble
 public import Spqr.Specs.Lib.Recv
+public import Spqr.Specs.Lib.Recv.ChainWf
 public import Spqr.Specs.Lib.Recv.ParseEq
 public import Spqr.Specs.Lib.SecretOutput.Eq
 public import Spqr.Specs.Lib.SecretOutput.Fmt
@@ -410,8 +411,8 @@ public import Spqr.Specs.V1.Chunked.States.Serialize.States.FromPb
 public import Spqr.Specs.V1.Chunked.States.Serialize.States.FunctionalModels
 public import Spqr.Specs.V1.Chunked.States.Serialize.States.IntoPb
 public import Spqr.Specs.V1.Chunked.States.Serialize.U8.From
-public import Spqr.Specs.V1.Chunked.States.States.InitB
 public import Spqr.Specs.V1.Chunked.States.States.InitA
+public import Spqr.Specs.V1.Chunked.States.States.InitB
 public import Spqr.Specs.V1.Chunked.States.States.Recv
 public import Spqr.Specs.V1.Chunked.States.States.Send
 public import Spqr.Specs.V1.Unchunked.SendCt.Ct1Sent.RecvEk
