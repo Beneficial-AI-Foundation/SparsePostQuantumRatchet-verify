@@ -129,6 +129,7 @@ public import Spqr.Specs.Authenticator.Serialize.Authenticator.FromPb
 public import Spqr.Specs.Authenticator.Serialize.Authenticator.FunctionalModels
 public import Spqr.Specs.Authenticator.Serialize.Authenticator.IntoPb
 public import Spqr.Specs.Braid.Deviations
+public import Spqr.Specs.Braid.IncrementalKem.KemRoundTrip
 public import Spqr.Specs.Braid.Scka.EpochUniqueness
 public import Spqr.Specs.Braid.Scka.EpochUniqueness.CalleeEpoch
 public import Spqr.Specs.Braid.Scka.EpochUniqueness.KeyFloor
@@ -136,6 +137,7 @@ public import Spqr.Specs.Braid.Scka.EpochUniqueness.UnchunkedEpoch
 public import Spqr.Specs.Braid.StateMachine.ConstRng
 public import Spqr.Specs.Braid.StateMachine.EpochDispatch
 public import Spqr.Specs.Braid.StateMachine.Model
+public import Spqr.Specs.Braid.StateMachine.PbRoundtrip
 public import Spqr.Specs.Braid.StateMachine.Refinement
 public import Spqr.Specs.Braid.StateMachine.Relation
 public import Spqr.Specs.Braid.StateMachine.Run
@@ -303,6 +305,7 @@ public import Spqr.Specs.Lib.InitInner
 public import Spqr.Specs.Lib.InitialState
 public import Spqr.Specs.Lib.MsgPreamble
 public import Spqr.Specs.Lib.Recv
+public import Spqr.Specs.Lib.Recv.ChainWf
 public import Spqr.Specs.Lib.Recv.ParseEq
 public import Spqr.Specs.Lib.SecretOutput.Eq
 public import Spqr.Specs.Lib.SecretOutput.Fmt
@@ -409,9 +412,10 @@ public import Spqr.Specs.V1.Chunked.States.Serialize.States.FromPb
 public import Spqr.Specs.V1.Chunked.States.Serialize.States.FunctionalModels
 public import Spqr.Specs.V1.Chunked.States.Serialize.States.IntoPb
 public import Spqr.Specs.V1.Chunked.States.Serialize.U8.From
-public import Spqr.Specs.V1.Chunked.States.States.InitB
 public import Spqr.Specs.V1.Chunked.States.States.InitA
+public import Spqr.Specs.V1.Chunked.States.States.InitB
 public import Spqr.Specs.V1.Chunked.States.States.Recv
+public import Spqr.Specs.V1.Chunked.States.States.Send
 public import Spqr.Specs.V1.Unchunked.SendCt.Ct1Sent.RecvEk
 public import Spqr.Specs.V1.Unchunked.SendCt.Ct1SentEkReceived.SendCt2
 public import Spqr.Specs.V1.Unchunked.SendCt.Ct2Sent.RecvNextEpoch
