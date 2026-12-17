@@ -201,8 +201,11 @@ theorem deserialize_spec_postcond
           (serialized.length = 0 ∨ serialized.length % 2 = 1) ⦄ := by
   unfold Poly.deserialize degree
   step*
-  simp only [alloc.vec.Vec.length, alloc.vec.Vec.with_capacity, alloc.vec.Vec.from_val,
-    List.length_nil, UScalar.ofNatCore_val_eq, Nat.zero_div]
+  · simp only [alloc.vec.Vec.length, alloc.vec.Vec.with_capacity, alloc.vec.Vec.from_val,
+      List.length_nil, UScalar.ofNatCore_val_eq, Nat.zero_div]
+  · refine ⟨by simp_all, ?_, by assumption, by assumption⟩
+    have : i1.val ≠ 1 := fun h => ‹¬i1 = 1#usize› (UScalar.eq_of_val_eq h)
+    scalar_tac
 
 /-- **Corollary (defect 16 witness)**: the byte string `Poly::serialize` produces for the zero
 polynomial — the empty slice — is rejected by `Poly::deserialize`. Hence `deserialize` is not a

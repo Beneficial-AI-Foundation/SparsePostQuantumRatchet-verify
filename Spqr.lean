@@ -118,6 +118,7 @@ public import Spqr.Specs.Aeneas.VecClone
 public import Spqr.Specs.Aeneas.VecDerefMut
 public import Spqr.Specs.Aeneas.VecExtendFromSlice
 public import Spqr.Specs.Aeneas.VecIndexRangeFull
+public import Spqr.Specs.Aeneas.VecIsEmpty
 public import Spqr.Specs.Authenticator.Authenticator.MACSIZE
 public import Spqr.Specs.Authenticator.Authenticator.MacCt
 public import Spqr.Specs.Authenticator.Authenticator.MacHdr

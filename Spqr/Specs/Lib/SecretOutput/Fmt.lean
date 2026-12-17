@@ -12,7 +12,7 @@ public import SrcTranslated.Funs
 
 Structural `Debug` formatter for `SecretOutput ≃ None ⊕ Send(Vec<u8>) ⊕ Recv(Vec<u8>)`.
 Dispatches on the constructor: `None` uses `write_str`, `Send`/`Recv` use
-`debug_tuple_field1_finish`. Under the Aeneas `core::fmt` model all branches return
+`debug_struct_field1_finish`. Under the Aeneas `core::fmt` model all branches return
 `(.Ok (), f)`, so formatting always succeeds and preserves the formatter state.
 
 **Source**: spqr/src/lib.rs -/
@@ -30,9 +30,9 @@ namespace spqr.SecretOutput.Insts.CoreFmtDebug
 • Pattern-matches on the variant of `self`:
   - `None` → delegates to `Formatter.write_str f "None"`
   - `Send(v)` → wraps `v` in `Dyn.mk _ (DebugShared (DebugVec DebugU8))` and delegates to
-    `Formatter.debug_tuple_field1_finish f "Send"`
+    `Formatter.debug_struct_field1_finish f "Send"`
   - `Recv(v)` → wraps `v` in `Dyn.mk _ (DebugShared (DebugVec DebugU8))` and delegates to
-    `Formatter.debug_tuple_field1_finish f "Recv"`
+    `Formatter.debug_struct_field1_finish f "Recv"`
 • Returns a pair `(core.result.Result Unit core.fmt.Error) × core.fmt.Formatter`.
 
 • The function always succeeds (no panic) for any `SecretOutput` input and any `Formatter` state.
@@ -53,10 +53,10 @@ theorem fmt_spec (self : spqr.SecretOutput) (f : core.fmt.Formatter) :
     simp only [core.fmt.Formatter.write_str]
     step*
   | .Send _ =>
-    simp only [core.fmt.Formatter.debug_tuple_field1_finish]
+    simp only [core.fmt.Formatter.debug_struct_field1_finish]
     step*
   | .Recv _ =>
-    simp only [core.fmt.Formatter.debug_tuple_field1_finish]
+    simp only [core.fmt.Formatter.debug_struct_field1_finish]
     step*
 
 end spqr.SecretOutput.Insts.CoreFmtDebug
