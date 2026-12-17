@@ -441,7 +441,9 @@ def headerLinter : Linter where run := withSetOptionIn fun stx ↦ do
   -- Report on broad or duplicate imports.
   broadImportsCheck importIds mainModule
   duplicateImportsCheck imports
-  let errors ← Mathlib.Linter.directoryDependencyCheck mainModule
+  -- `isInLibraryRoot` reads the library root relative to the working directory, so the source
+  -- directory is `.` here too.
+  let errors ← Mathlib.Linter.directoryDependencyCheck "." mainModule
   if errors.size > 0 then
     let mut msgs := ""
     for msg in errors do
