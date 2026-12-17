@@ -664,7 +664,7 @@ theorem receive_of_eq (P : CodePrims) {σ : State _ _} {m : Msg encoding.Chunk}
   cases σ <;> simp only [State.epoch] at h <;>
     simp only [receive, h, State.epoch, gt_iff_lt, lt_self_iff_false, ↓reduceIte,
       Nat.left_eq_add, one_ne_zero]
-  all_goals simp only [receiveEq]
+  simp only [receiveEq]
 
 /-- The model's `ek` branch of `Ct1Acknowledged` (transition (11)) and of `Ct1Sampled` with an
 acknowledgement (transitions (8), (9)), with `onNone` the state when `ek` is still incomplete. -/
@@ -1056,7 +1056,7 @@ theorem recv_refines (P : CodePrims) (hP : CodeAgrees P) (s : States)
       simp only [gt_iff_lt, Nat.not_lt_of_gt hme, ↓reduceIte, hme, Option.map_none,
           ite_eq_right_iff, Option.some.injEq, Prod.mk.injEq, reduceCtorEq, and_true, imp_false,
           ne_eq]
-    all_goals omega
+    omega
   · have heq' : msg.epoch = s.epochOf := UScalar.eq_of_val_eq heq
     by_cases hx : s.Expects msg.payload
     · have hme : (absMsg msg).epoch = σ.epoch := by rw [hep, ← heq]; rfl
