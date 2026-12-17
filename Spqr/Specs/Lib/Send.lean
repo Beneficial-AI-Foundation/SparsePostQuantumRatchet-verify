@@ -349,7 +349,8 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
       · obtain ⟨hwf₂, hmk⟩ := h_ok i mk rfl
         obtain ⟨msg, hmsg, hbytes, hne, hidx⟩ := h_ser i
         obtain ⟨cp, hcp, rfl⟩ := WP.spec_imp_exists (chain.Chain.into_pb_spec c₂ hwf₂)
-        simp only [hcp, hmsg, List.isEmpty_iff, hne, hidx, h_vs, hmk, bind_ok, uncurry_apply_pair,
+        simp only [hcp, hmsg, alloc.vec.Vec.length, List.length_eq_zero_iff, decide_false,
+          Bool.false_eq_true, hne, hidx, h_vs, hmk, bind_ok, uncurry_apply_pair,
           not_false_eq_true, ↓reduceIte]
         refine WP.spec_bind (WP.spec_refl (encode_state_pb_spec _)) fun v ⟨hdec, hv⟩ =>
           (WP.spec_ok _).mpr ?_
@@ -364,7 +365,8 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
       · obtain ⟨c | e, hr3, hcf⟩ := WP.spec_imp_exists (chain_from_version_negotiation_spec vn)
         · exact (hsrc ⟨c, .inr ⟨rfl, vn, rfl, h_mv, hcf⟩⟩).elim
         simp only [gt_iff_lt, IScalar.lt_equiv, IScalar.ofInt_val_eq, h_mv, decide_true,
-          core.option.Option.is_none, Bool.true_or, ↓reduceIte, hr3, List.isEmpty_iff, ite_not,
+          core.option.Option.is_none, Bool.true_or, ↓reduceIte, hr3, alloc.vec.Vec.length,
+          List.length_eq_zero_iff, ite_not,
           bind_tc_ok, bind_ok, reduceCtorEq, false_implies, imp_self, Option.mem_def,
           Option.some.injEq, exists_eq_left', exists_and_left, forall_const, false_and,
           exists_false, hcf, Result.ok.injEq, true_and, false_or, forall_eq', WP.spec_ok,
@@ -375,7 +377,8 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
           ⟨some vn, none, some (.V1 (serialize.States.FunctionalModels.intoPb ss.state))⟩)
         simp only [gt_iff_lt, IScalar.lt_equiv, IScalar.ofInt_val_eq, h_mv, decide_false,
           core.option.Option.is_none, h_key, Option.isNone_none, Bool.or_true, ↓reduceIte, hmsg,
-          List.isEmpty_iff, ite_not, h_vs, alloc.vec.Vec.from_val, List.isEmpty_nil, bind_ok, hv,
+          alloc.vec.Vec.length, List.length_eq_zero_iff, decide_true, Bool.false_eq_true, ite_not,
+          h_vs, alloc.vec.Vec.from_val, bind_ok, hv,
           hne, hidx, reduceCtorEq, false_implies, imp_self, Option.mem_def, Option.some.injEq,
           exists_eq_left', Result.ok.injEq, exists_and_left, true_and, forall_const,
           false_and, exists_false, and_false, or_self, exists_eq_left, implies_true, and_true,

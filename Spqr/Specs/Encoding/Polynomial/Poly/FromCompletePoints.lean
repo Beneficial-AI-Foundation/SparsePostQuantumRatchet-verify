@@ -232,10 +232,12 @@ private theorem body_spec_none_0
       simp only [hs, h_len_0]
       simp[UScalar.cast]
     simp only [this, BitVec.ofNat_eq_ofNat, UScalarTy.U64_numBits_eq]
-    step as ⟨p, h_deg, h_sum⟩
-    -- both sums range over `pts.length = 0`
     have h_len : pts.length = 0 := h0
-    exact ⟨h_not_lt, h_deg, by rw [h_sum, h_len, h0]; rfl⟩
+    step as ⟨p, h_deg, h_sum⟩
+    · simp [h_len]
+    · intro i hi; simp [h_len] at hi
+    -- both sums range over `pts.length = 0`
+    · exact ⟨h_not_lt, h_deg, by rw [h_sum, h_len, h0]; rfl⟩
 
 /-- For a single point, `scaledLagrangeBasis 1#usize 0` is the constant `1`.
 This is the base case: with only one evaluation point at `x = 0`, the

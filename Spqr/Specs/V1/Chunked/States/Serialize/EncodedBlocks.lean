@@ -66,7 +66,7 @@ theorem varintBytes_block (bytes : List Std.U8) : ∀ (a start : ℕ),
         · have := ihc k (by omega)
           rwa [show start + (k + 1) = start + 1 + k by omega]
 termination_by a _ _ => a
-decreasing_by all_goals (exact Nat.div_lt_self (by omega) (by omega))
+decreasing_by exact Nat.div_lt_self (by omega) (by omega)
 
 /-- The value of byte `j` of `bs` is entry `j` of the byte values of `bs`. -/
 theorem getElem!_val_eq_map (bs : List Std.U8) (j : ℕ) :

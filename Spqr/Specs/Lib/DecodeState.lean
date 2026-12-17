@@ -52,14 +52,15 @@ theorem decode_state_spec (s : alloc.vec.Vec U8) :
     | Err e =>
       simp only [core.result.Result.map_err_Err]
       step*
-      simp_all
 
 /-- `decode_state` inverts `encode_state_pb` on non-empty encodings. -/
 theorem decode_state_encode_state_pb (st : proto.pq_ratchet.PqRatchetState)
     (bytes : alloc.vec.Vec U8) (h : encode_state_pb st = ok bytes) (hne : bytes.val ≠ []) :
     decode_state bytes = ok (.Ok st) := by
   unfold decode_state
-  simp only [alloc.vec.Vec.is_empty, alloc.vec.Vec.as_slice, bind_ok, List.isEmpty_iff, hne,
+  have hlen : decide (bytes.length = 0) = false := by
+    simpa [alloc.vec.Vec.length] using hne
+  simp only [alloc.vec.Vec.is_empty, alloc.vec.Vec.as_slice, bind_ok, hlen, Bool.false_eq_true,
     ↓reduceIte]
   obtain ⟨bytes', h', hdec⟩ := WP.spec_imp_exists (encode_state_pb_spec st)
   obtain rfl := Result.ok_injective (h'.symm.trans h)

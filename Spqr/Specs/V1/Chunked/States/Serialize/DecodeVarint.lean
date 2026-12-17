@@ -211,7 +211,7 @@ theorem decode_varint_loop_body_spec
         rw [hor, hi6, h127, hbyte, lor_shiftLeft_mod_eq_add hs hout]
       · -- Terminator flag, forward direction
         intro hf
-        try rw [← hbyte]
+        rw [← hbyte]
         have hz : i8 = 0#u8 := of_decide_eq_true hf
         have hv : i8.val = 0 := by simp [hz]
         omega

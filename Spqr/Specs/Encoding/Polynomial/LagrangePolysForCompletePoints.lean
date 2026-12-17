@@ -74,8 +74,8 @@ theorem body_spec
   by_cases h_lt : i.val < N.val
   · simp only [UScalar.lt_equiv, h_lt, ↓reduceIte, not_true_eq_false, and_false, ne_eq, true_and]
     step*
-    all_goals (simp_all [UScalar.cast_val_eq])
-    all_goals omega
+    simp_all [UScalar.cast_val_eq]
+    omega
   · step*
 
 /-! # Spec theorem for `spqr::encoding::polynomial::lagrange_polys_for_complete_points`: loop 0

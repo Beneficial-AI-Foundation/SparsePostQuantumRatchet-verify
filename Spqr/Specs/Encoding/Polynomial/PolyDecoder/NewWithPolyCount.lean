@@ -8,6 +8,7 @@ module
 public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.CallOnce
 import Spqr.Specs.Encoding.EncodingError.From
 public import SrcTranslated.Funs
+import Spqr.Specs.Aeneas.ArrayFromFn
 /-! # Spec theorem for `spqr::encoding::polynomial::{PolyDecoder}::new_with_poly_count`
 
 Builds a fresh `PolyDecoder` from `len_bytes` and an ignored `_polys` parameter.
@@ -59,15 +60,12 @@ theorem new_with_poly_count_spec (len_bytes _polys : Std.Usize) :
             encoding.polynomial.PolynomialError.MessageLengthEven) ⦄ := by
   unfold new_with_poly_count
   step*
-  case l => exact List.replicate 16 default
-  case hl =>
-    apply core.array.from_fn_loop_replicate_default
-    · intro i
-      open PolyDecoder.new_with_poly_count.closure.Insts in
-      simp only [CoreOpsFunctionFnMutTupleUsizeSortedSetPt.call_mut, sorted_vec.SortedSet.new]
-      exact (bind_ok _ _).trans rfl
-    · scalar_tac
-  case hlen => simp
+  case v => exact default
+  case h_const =>
+    rintro ⟨⟩ i
+    open PolyDecoder.new_with_poly_count.closure.Insts in
+    simp only [CoreOpsFunctionFnMutTupleUsizeSortedSetPt.call_mut, sorted_vec.SortedSet.new]
+    exact (bind_ok _ _).trans rfl
   · split
     · exfalso; simp_all [bne_iff_ne, UScalar.neq_to_neq_val, UScalar.ofNatCore_val_eq]
     · subst ee_post; rfl

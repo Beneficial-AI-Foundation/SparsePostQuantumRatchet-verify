@@ -86,11 +86,10 @@ theorem send_eq_fill {R : Type} (i₁ : rand_1.rng.Rng R) (i₂ : rand_core_1.Cr
       v1.unchunked.send_ct.HeaderReceived.send_ct1, incremental_mlkem768.encaps1, lift,
       Array.to_slice_mut, constRng, constCore, Std.bind_assoc, bind_ok, uncurry,
       alloc.vec.Vec.deref_mut, v1.chunked.send_ct.HeaderReceived.epoch]
+  all_goals simp only [States.send, sendFill, sendRest, Std.bind_assoc, bind_ok]
   all_goals
-    simp only [States.send, sendFill, sendRest, Std.bind_assoc, bind_ok]
-    try
-      congr 1; funext e
-      congr 1; funext ⟨st, c⟩
-      simp only [uncurry_apply_pair, bind_ok]
+    congr 1; funext e
+    congr 1; funext ⟨st, c⟩
+    simp only [uncurry_apply_pair, bind_ok]
 
 end spqr.v1.chunked.states

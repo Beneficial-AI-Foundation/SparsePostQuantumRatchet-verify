@@ -104,7 +104,7 @@ theorem gammaPoly_monic (i : Fin 128) : (gammaPoly i).Monic :=
 
 /-- `gammaPoly` has degree 2. -/
 theorem gammaPoly_natDegree (i : Fin 128) : (gammaPoly i).natDegree = 2 :=
-  natDegree_X_pow_sub_C
+  natDegree_X_pow_sub_C _
 
 /-- The `i`-th CRT component ring `ℤ_q[X]/(X² − γᵢ)`. -/
 abbrev QuadRq (i : Fin 128) : Type := AdjoinRoot (gammaPoly i)

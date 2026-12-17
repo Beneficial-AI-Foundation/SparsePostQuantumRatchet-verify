@@ -94,6 +94,7 @@ public import Spqr.Math.Poly.Lagrange.InterpolantSum
 public import Spqr.Math.Poly.LinearFactors.Basic
 public import Spqr.Math.Poly.LinearFactors.Degree
 public import Spqr.Math.Poly.ModByMonic
+public import Spqr.Specs.Aeneas.ArrayFromFn
 public import Spqr.Specs.Aeneas.ArrayIndexRangeFrom
 public import Spqr.Specs.Aeneas.ArrayIndexRangeTo
 public import Spqr.Specs.Aeneas.CopyFromSlice
@@ -118,6 +119,7 @@ public import Spqr.Specs.Aeneas.VecClone
 public import Spqr.Specs.Aeneas.VecDerefMut
 public import Spqr.Specs.Aeneas.VecExtendFromSlice
 public import Spqr.Specs.Aeneas.VecIndexRangeFull
+public import Spqr.Specs.Aeneas.VecIsEmpty
 public import Spqr.Specs.Authenticator.Authenticator.MACSIZE
 public import Spqr.Specs.Authenticator.Authenticator.MacCt
 public import Spqr.Specs.Authenticator.Authenticator.MacHdr
