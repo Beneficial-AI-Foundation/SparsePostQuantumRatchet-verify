@@ -20,11 +20,12 @@ that the required second copyright line — hardcoded upstream as
 `Released under Apache 2.0 license as described in the file LICENSE.` — is now taken from a
 configuration option, so this project can reference `LICENSE-APACHE` (or any other statement).
 
-It exists because that one line is not yet configurable in the released Mathlib.  A
-backward-compatible pull request adding the same option upstream is tracked in
-`mathlib-pr-plan.md`; once it lands and the toolchain picks it up, this file (and its import in
-`Spqr.Lint.Basic`) should be deleted and `linter.style.header` re-enabled with
-`linter.style.header.license` set — see the note in `lakefile.toml`.
+It exists because that one line was not configurable in Mathlib. Mathlib v4.36.0 has the option
+`linter.style.header.license`, so this file (and its import in `Spqr.Lint.Basic`) can be deleted
+and `linter.style.header` re-enabled with that option set.
+
+TODO: switch to Mathlib's header linter and delete this copy, see
+https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/856.
 
 ## Deviations from the upstream file
 
@@ -443,6 +444,7 @@ def headerLinter : Linter where run := withSetOptionIn fun stx ↦ do
   duplicateImportsCheck imports
   -- `isInLibraryRoot` reads the library root relative to the working directory, so the source
   -- directory is `.` here too.
+  -- TODO: delete this copy for Mathlib's linter, see #856.
   let errors ← Mathlib.Linter.directoryDependencyCheck "." mainModule
   if errors.size > 0 then
     let mut msgs := ""
