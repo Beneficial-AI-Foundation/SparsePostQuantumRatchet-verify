@@ -21,14 +21,6 @@ set_option maxRecDepth 2048
 
 namespace spqr
 
-/-- Trait declaration: [core::borrow::Borrow]
-    Source: '/rustc/library/core/src/borrow.rs', lines 158:0-158:40
-    Name pattern: [core::borrow::Borrow]
-    Visibility: public -/
-@[rust_trait "core::borrow::Borrow"]
-structure core.borrow.Borrow (Self : Type _) (Borrowed : Type _) where
-  borrow : Self → Result Borrowed
-
 /-- Trait declaration: [core::ops::arith::Add]
     Source: '/rustc/library/core/src/ops/arith.rs', lines 76:0-76:31
     Name pattern: [core::ops::arith::Add]
@@ -98,7 +90,7 @@ structure core.ops.arith.DivAssign (Self : Type _) (Rhs : Type _) where
   div_assign : Self → Rhs → Result Self
 
 /-- [core::ops::range::Bound]
-    Source: '/rustc/library/core/src/ops/range.rs', lines 710:0-710:17
+    Source: '/rustc/library/core/src/ops/range.rs', lines 709:0-709:17
     Name pattern: [core::ops::range::Bound]
     Visibility: public -/
 @[discriminant isize, rust_type "core::ops::range::Bound"]
@@ -108,7 +100,7 @@ inductive core.ops.range.Bound (T : Type _) where
 | Unbounded : core.ops.range.Bound T
 
 /-- Trait declaration: [core::ops::range::RangeBounds]
-    Source: '/rustc/library/core/src/ops/range.rs', lines 838:0-838:38
+    Source: '/rustc/library/core/src/ops/range.rs', lines 837:0-837:38
     Name pattern: [core::ops::range::RangeBounds]
     Visibility: public -/
 @[rust_trait "core::ops::range::RangeBounds"]
