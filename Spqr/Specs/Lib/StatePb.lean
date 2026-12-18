@@ -13,8 +13,8 @@ public import Spqr.Auxiliary.Aeneas.SpecImpExists
 
 The two wrappers around prost's `encode_to_vec`/`decode` for `PqRatchetState` (added by the
 translation patch `lib-state_pb.patch`) are opaque in the translation. The axioms below are the
-trusted interface: encoding always succeeds, decoding never panics (it may return
-`Err DecodeError`), and decoding an encoding gives back the encoded state.
+trusted interface: decoding never panics (it may return `Err DecodeError`), and the
+bytes returned by a successful encoding decode back to the original state.
 
 Protobuf encoding is not canonical (unknown fields are dropped, fields may repeat or come in any
 order, varints may be padded), so re-encoding a decoded state need not give back the input bytes;
@@ -33,12 +33,22 @@ namespace spqr
 def decodesTo (bytes : alloc.vec.Vec U8) (st : proto.pq_ratchet.PqRatchetState) : Prop :=
   ∀ s : Slice U8, s.val = bytes.val → decode_state_pb s = ok (.Ok st)
 
-/-- **Spec axiom for `spqr::encode_state_pb`**
-• Encoding the ratchet state succeeds.
-• The bytes decode back to the encoded state. -/
+/-- Encoding `st` returns a byte vector. -/
+def EncodeReturns (st : proto.pq_ratchet.PqRatchetState) : Prop :=
+  ∃ bytes, encode_state_pb st = ok bytes
+
+/-- Every successful encoding decodes back to the original state. -/
+axiom encode_state_pb_roundtrip (st : proto.pq_ratchet.PqRatchetState)
+    (bytes : alloc.vec.Vec U8) (h : encode_state_pb st = ok bytes) :
+    decodesTo bytes st
+
+/-- If encoding returns, the bytes decode back to the encoded state. -/
 @[step]
-axiom encode_state_pb_spec (st : proto.pq_ratchet.PqRatchetState) :
-    encode_state_pb st ⦃ (bytes : alloc.vec.Vec U8) => decodesTo bytes st ⦄
+theorem encode_state_pb_spec (st : proto.pq_ratchet.PqRatchetState) (h : EncodeReturns st) :
+    encode_state_pb st ⦃ (bytes : alloc.vec.Vec U8) => decodesTo bytes st ⦄ := by
+  obtain ⟨bytes, he⟩ := h
+  rw [he, WP.spec_ok]
+  exact encode_state_pb_roundtrip st bytes he
 
 /-- **Spec axiom for `spqr::decode_state_pb`**
 • Decoding never panics; malformed input gives `Err DecodeError`. -/
