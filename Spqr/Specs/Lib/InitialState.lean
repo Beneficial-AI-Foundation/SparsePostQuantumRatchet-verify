@@ -12,6 +12,7 @@ public import Spqr.Specs.Proto.PqRatchet.Version.From
 public import Spqr.Specs.Chain.ChainParams.IntoPb
 public import Spqr.Specs.Lib.InitInner
 public import Spqr.Specs.Lib.StatePb
+import Spqr.Auxiliary.Aeneas.SpecRefl
 /-!
 # Spec theorem for `spqr::initial_state`
 
@@ -25,7 +26,8 @@ Its behaviour depends on `params.version`:
      construct the version-specific inner state, assembles a full `PqRatchetState` protobuf
      message, encodes it via `encode_state_pb`, and returns the resulting bytes wrapped in `Ok`.
 
-The function always returns `Ok` (never `Err`) for valid inputs and never panics.
+The V1 specification requires the authentication-key length bound and successful encoding
+of the assembled protobuf record.
 
 **Source**: spqr/src/lib.rs (lines 219:0-242:1)
 -/
@@ -109,21 +111,21 @@ def IsWellFormedV1InitialState
 
 /-- **Spec theorem for `spqr.initial_state`** (V1 case):
 
-• When `params.version = V1`, the function always succeeds and returns `Ok bytes`
-  where `bytes` is a valid protobuf encoding of a `PqRatchetState` that is a
-  well-formed V1 initial state for the given `params`.
-• Requires `auth_key.length + 32 ≤ Usize.max`.
+For V1 parameters satisfying the authentication-key length bound, if encoding the assembled
+record succeeds, the function returns `Ok bytes` encoding a well-formed V1 initial state.
 
 **Source**: spqr/src/lib.rs (lines 219:0-242:1) -/
 @[step]
 theorem initial_state_spec_v1 (params : Params)
     (h_version : params.version = proto.pq_ratchet.Version.V1)
-    (h_len : params.auth_key.length + 32 ≤ Usize.max) :
+    (h_len : params.auth_key.length + 32 ≤ Usize.max)
+    (h_encode : ∀ vn inner, VersionNegotiationMatchesParams vn params →
+      init_inner .V1 params.direction params.auth_key = ok inner →
+      EncodeReturns { version_negotiation := some vn, chain := none, inner := inner }) :
     initial_state params ⦃ (result : core.result.Result (alloc.vec.Vec U8) Error) =>
       ∃ v : alloc.vec.Vec U8, result = .Ok v ∧
         ∃ st : proto.pq_ratchet.PqRatchetState, decodesTo v st ∧
           IsWellFormedV1InitialState st params ⦄ := by
-  unfold IsWellFormedV1InitialState VersionNegotiationMatchesParams V1InnerStateMatchesDirection
   unfold initial_state
   rw [h_version]
   step as ⟨v, v_post⟩
@@ -135,13 +137,16 @@ theorem initial_state_spec_v1 (params : Params)
   obtain ⟨cp, h_cp⟩ : ∃ cp, chain.ChainParams.into_pb params.chain_params = ok cp := by
     unfold chain.ChainParams.into_pb
     split <;> split <;> simp
-  rw [h_cp]
-  step*
-  refine ⟨v1, rfl, _, v1_post, rfl,
-    ⟨vs, o_post ▸ rfl, o_post1, o_post2⟩,
-    ⟨⟨v, i, i1, some cp⟩, rfl, ?_, i_post ▸ rfl, i1_post ▸ rfl, ?_⟩⟩
-  · simp only [alloc.vec.Vec.val] at v_post ⊢
+  rw [h_cp, bind_ok]
+  let vn : proto.pq_ratchet.pq_ratchet_state.VersionNegotiation := ⟨v, i, i1, some cp⟩
+  have hvn : VersionNegotiationMatchesParams vn params := by
+    refine ⟨?_, i_post, i1_post, cp, rfl, h_cp⟩
+    change v.val = params.auth_key.val
+    simp only [alloc.vec.Vec.val] at v_post ⊢
     exact congrArg _ v_post.symm
-  · rfl
+  refine WP.spec_bind (WP.spec_refl (init_inner_spec_v1 _ _ h_len)) fun o ⟨hinner, ho⟩ => ?_
+  obtain ⟨vs, hvs, ha, hb⟩ := hinner
+  refine WP.spec_bind (encode_state_pb_spec _ (h_encode vn o hvn ho)) fun bytes hdec => ?_
+  exact (WP.spec_ok _).mpr ⟨bytes, rfl, _, hdec, rfl, ⟨vs, hvs, ha, hb⟩, vn, rfl, hvn⟩
 
 end spqr

@@ -117,15 +117,19 @@ that needs it:
 - (b) The first `assert!` of `send` (no epoch secret on the no-chain path; the two asserts on
   the serialised message follow from `Message::serialize_spec`), the positivity of the message
   epoch and the preconditions of `add_epoch_spec` and `send_key_spec` that `send` cannot
-  establish. -/
+  establish.
+- (c) The updated protobuf record satisfies `EncodeReturns` on the no-chain path and after
+  a successful `send_key` on the chain path. -/
 def SendAssumptions {R : Type} (rngInst : rand_1.rng.Rng R) (cryptoInst : rand_core_1.CryptoRng R)
     (state : alloc.vec.Vec U8) (rng : R) : Prop :=
   ∀ st, decode_state state = ok (.Ok st) → ∀ pb, st.inner = some (.V1 pb) →
     ∀ s, serialize.States.FunctionalModels.fromPb pb = .Ok s →
       ShapeInv s ∧
       ∀ ss rng₁, States.send rngInst cryptoInst s rng = ok (.Ok ss, rng₁) →
+        let st₁ :=
+          { st with inner := some (.V1 (serialize.States.FunctionalModels.intoPb ss.state)) }
         ((st.chain = none ∧ ∃ vn ∈ st.version_negotiation, vn.min_version.val ≤ 0) →
-          ss.key = none) ∧
+          ss.key = none ∧ EncodeReturns st₁) ∧
         ∀ c, (∃ cpb ∈ st.chain, fromPb cpb = .Ok c) ∨
             (st.chain = none ∧ ∃ vn ∈ st.version_negotiation, 0 < vn.min_version.val ∧
               chainFromVersionNegotiation vn = ok (.Ok c)) →
@@ -137,14 +141,16 @@ def SendAssumptions {R : Type} (rngInst : rand_1.rng.Rng R) (cryptoInst : rand_c
             c.links.buf.val.length < Usize.max) ∧
           ∀ c₁, (match ss.key with | none => c₁ = c | some k => c.add_epoch k = ok c₁) →
             ∀ ep : U64, ep.val + 1 = ss.msg.epoch.val →
-            -- The two guards are shared by `h_diff_fits` and `h_target` of `send_key_spec`.
-            c₁.send_epoch.val ≤ ep.val → ep.val ≤ c₁.current_epoch.val →
+            -- These guards are shared by `h_diff_fits` and `h_target` of `send_key_spec`.
+            (c₁.send_epoch.val ≤ ep.val → ep.val ≤ c₁.current_epoch.val →
               -- `h_diff_fits` of `send_key_spec`.
               c₁.current_epoch.val - ep.val ≤ Usize.max ∧
               -- Reformulation of `h_target` of `send_key_spec`.
               (c₁.current_epoch.val - ep.val < c₁.links.length.val →
                 ∀ ce ∈ c₁.links.buf.val[c₁.links.head.val + chain.sendKeyIdx c₁ ep]?,
-                  ce.send.next.val.length = 32 ∧ ce.send.ctr.val < U32.max)
+                  ce.send.next.val.length = 32 ∧ ce.send.ctr.val < U32.max)) ∧
+            ∀ r c₂, c₁.send_key ep = ok (.Ok r, c₂) →
+              EncodeReturns { st₁ with chain := some (intoPb c₂) }
 
 /-- A chunked state that satisfies `ShapeInv` is ready to send. -/
 theorem v1.chunked.states.sendReady_of_shapeInv {s : States} (h : ShapeInv s) :
@@ -182,8 +188,9 @@ theorem v1.chunked.states.into_pb_of_shapeInv {s : States} (h : ShapeInv s) :
 
 /-- **Spec theorem for `spqr::send`**:
 
-If `fill_bytes` of the generator never panics (`h_fill`) and `SendAssumptions` holds, `send` never
-panics and returns a pair `result : core.result.Result Send Error × R`. Its first component
+If `fill_bytes` of the generator never panics (`h_fill`) and `SendAssumptions` holds (including
+successful encoding on the branches that reach the encoder), `send` never panics and returns a
+pair `result : core.result.Result Send Error × R`. Its first component
 `result.1` is either `Ok` with a `Send` value, holding the new state bytes (`state`), the serialised
 ratchet message (`msg`) and the message key, if any (`key`), or `Err e` with an `Error`. Its second
 component `result.2` is the random number generator handed back. Both are fixed by the stages `send`
@@ -322,7 +329,7 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
       exact ⟨c₁, hc₁, by clear * - h hwf; grind⟩
     obtain ⟨e, he, he'⟩ := WP.spec_imp_exists (U64.sub_spec (y := 1#u64) h_e1)
     have he1 : e.val + 1 = ss.msg.epoch.val := by rw [he'.1]; exact Nat.sub_add_cancel h_e1
-    have h_g := h_sk c₁ hmix e he1
+    obtain ⟨h_g, h_encode⟩ := h_sk c₁ hmix e he1
     obtain ⟨⟨r₄, c₂⟩, hsk, hpost⟩ := WP.spec_imp_exists
       (chain.Chain.send_key_spec c₁ e (fun h₁ h₂ => (h_g h₁ h₂).1) hwf₁ fun h₁ h₂ h₃ => by
         split <;> [trivial; exact (h_g h₁ h₂).2 h₃ _ ‹_›])
@@ -351,8 +358,8 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
         obtain ⟨cp, hcp, rfl⟩ := WP.spec_imp_exists (chain.Chain.into_pb_spec c₂ hwf₂)
         simp only [hcp, hmsg, List.isEmpty_iff, hne, hidx, h_vs, hmk, bind_ok, uncurry_apply_pair,
           not_false_eq_true, ↓reduceIte]
-        refine WP.spec_bind (WP.spec_refl (encode_state_pb_spec _)) fun v ⟨hdec, hv⟩ =>
-          (WP.spec_ok _).mpr ?_
+        refine WP.spec_bind (WP.spec_refl (encode_state_pb_spec _ (h_encode _ _ hsk)))
+          fun v ⟨hdec, hv⟩ => (WP.spec_ok _).mpr ?_
         exact ⟨rfl, _, _, _, _, hmix, he1, hsk, hpost, _, rfl, hv, hdec, hbytes, rfl⟩
       · simp only [bind_ok, bind_tc_ok, WP.spec_ok, true_and]
         exact ⟨_, _, _, _, hmix, he1, hsk, hpost, rfl⟩
@@ -369,10 +376,9 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
           Option.some.injEq, exists_eq_left', exists_and_left, forall_const, false_and,
           exists_false, hcf, Result.ok.injEq, true_and, false_or, forall_eq', WP.spec_ok,
           imp_false, not_le, and_self]
-      · have h_key := h_nc ⟨rfl, vn, rfl, by omega⟩
+      · obtain ⟨h_key, h_encode⟩ := h_nc ⟨rfl, vn, rfl, by omega⟩
         obtain ⟨msg, hmsg, hbytes, hne, hidx⟩ := h_ser 0#u32
-        obtain ⟨v, hv, hdec⟩ := WP.spec_imp_exists (encode_state_pb_spec
-          ⟨some vn, none, some (.V1 (serialize.States.FunctionalModels.intoPb ss.state))⟩)
+        obtain ⟨v, hv, hdec⟩ := WP.spec_imp_exists (encode_state_pb_spec _ h_encode)
         simp only [gt_iff_lt, IScalar.lt_equiv, IScalar.ofInt_val_eq, h_mv, decide_false,
           core.option.Option.is_none, h_key, Option.isNone_none, Bool.or_true, ↓reduceIte, hmsg,
           List.isEmpty_iff, ite_not, h_vs, alloc.vec.Vec.from_val, List.isEmpty_nil, bind_ok, hv,
