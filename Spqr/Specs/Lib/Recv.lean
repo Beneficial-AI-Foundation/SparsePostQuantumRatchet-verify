@@ -62,8 +62,9 @@ contracts; `recv_spec_v0` (empty inputs) is a corollary of `recv_spec`.  No othe
 `recv` is `@[step]`, so `step` never faces a choice; the side goal `recvInputsOk` it leaves closes
 by `simp [h]` for an empty state, given `h : state.val = []` (`recvInputsOk_of_empty`).
 
-**Progress.**  `recv_spec` takes no hypothesis on `recv` itself, and none of its premises
-assumes that a sub-call does not panic.  The deque well-formedness preconditions of
+**Progress.**  `recv_spec` takes no hypothesis on `recv` itself. Its premises require
+`EncodeReturns` for the updated state on paths that reach the encoder.
+The deque well-formedness preconditions of
 `Chain::into_pb` / `Chain::recv_key` are discharged for every chain `recv` builds
 (`chainDequeWf_of_chainFrom`, `chainDequeWf_of_recvKeyPost`), and `msg.epoch ≥ 1` follows from
 `msg_preamble` (`epoch_pos_of_msg_preamble`).  The remaining premises (`recvInputsOk`) are:
@@ -758,8 +759,9 @@ V1 state with pending negotiation and message version `> 1`.  On success the res
 the key pulled from **epoch 0** (`chain.recv_key(0, msg.index)`), the chain comes from
 `chain_from st.chain (Some vn)`, and the re-encoded state **keeps** `version_negotiation = Some vn`
 and `inner = Some (V1 pb)`.  Errors of `chain_from` / `recv_key` are propagated verbatim.
-The only precondition beyond the branch conditions is `recvKeyReady` for `(0, msg.index)` on
-the reconstructed chain; deque well-formedness is derived from `chain_from`. -/
+Requires `recvKeyReady` for `(0, msg.index)` on the reconstructed chain and `EncodeReturns`
+for the updated record after a successful `recv_key`. Deque well-formedness follows from
+`chain_from`. -/
 theorem recv_spec_greater (state msg : alloc.vec.Vec U8)
     (mp : MsgPreamble) (vn : proto.pq_ratchet.pq_ratchet_state.VersionNegotiation)
     (ch : Option proto.pq_ratchet.Chain) (pb : proto.pq_ratchet.V1State)
@@ -768,7 +770,12 @@ theorem recv_spec_greater (state msg : alloc.vec.Vec U8)
       ok (.Ok { version_negotiation := some vn, chain := ch, inner := some (.V1 pb) }))
     (hge : ¬ mp.version < IScalar.hcast .U8 vn.min_version)
     (hgt : 1 < mp.version.val)
-    (hready : ∀ c, chainFrom ch (some vn) = ok (.Ok c) → recvKeyReady c 0#u64 mp.index) :
+    (hready : ∀ c, chainFrom ch (some vn) = ok (.Ok c) →
+      recvKeyReady c 0#u64 mp.index ∧
+      ∀ k c', chain.Chain.recv_key c 0#u64 mp.index = ok (.Ok k, c') →
+        EncodeReturns
+          { version_negotiation := some vn,
+            chain := some (chain.Chain.FunctionalModels.intoPb c'), inner := some (.V1 pb) }) :
     recv state msg ⦃ (result : core.result.Result Recv Error) =>
       recvGreaterPost mp vn ch pb result ⦄ := by
   obtain ⟨cr, hchain, hcr⟩ := WP.spec_imp_exists (chain_from_spec ch (some vn))
@@ -778,7 +785,7 @@ theorem recv_spec_greater (state msg : alloc.vec.Vec U8)
   | Err e => rw [WP.spec_ok]; exact ⟨_, hcr, rfl⟩
   | Ok c =>
     have hwf := chainDequeWf_of_chainFrom ch (some vn) c hcr
-    obtain ⟨hfits, htarget⟩ := hready c hcr
+    obtain ⟨⟨hfits, htarget⟩, hencode⟩ := hready c hcr
     obtain ⟨⟨kr, c'⟩, hk, hkpost⟩ :=
       WP.spec_imp_exists (chain.Chain.recv_key_spec c 0#u64 mp.index hfits hwf htarget)
     dsimp only
@@ -788,9 +795,7 @@ theorem recv_spec_greater (state msg : alloc.vec.Vec U8)
     | Ok k =>
       have hwf' := chainDequeWf_of_recvKeyPost c c' _ _ _ hwf hkpost
       obtain ⟨cpb, hc, rfl⟩ := WP.spec_imp_exists (chain.Chain.into_pb_spec c' hwf')
-      obtain ⟨bytes, hb, hdt⟩ := WP.spec_imp_exists (encode_state_pb_spec
-        { version_negotiation := some vn,
-          chain := some (chain.Chain.FunctionalModels.intoPb c'), inner := some (.V1 pb) })
+      obtain ⟨bytes, hb, hdt⟩ := WP.spec_imp_exists (encode_state_pb_spec _ (hencode k c' hk))
       change (do
         let cpb ← chain.Chain.into_pb c'
         let bytes ← encode_state_pb
@@ -894,7 +899,8 @@ def recvV1StateReady (mp : MsgPreamble) (pb : proto.pq_ratchet.V1State) : Prop :
 preamble leave room for the offset arithmetic of `Message::deserialize`, and, for the chain `c`
 that `chain_from` rebuilds and the epoch secret `es` (if any) that `States::recv` emits,
 `add_epoch` is ready, and `recv_key` is ready at `(msg.epoch - 1, msg.index)` on the chain
-after the optional `add_epoch`. -/
+after the optional `add_epoch`. A successful `recv_key` must leave a record that satisfies
+`EncodeReturns` after updating the inner state and clearing negotiation. -/
 def recvV1ChainReady (mp : MsgPreamble)
     (vn : Option proto.pq_ratchet.pq_ratchet_state.VersionNegotiation)
     (ch : Option proto.pq_ratchet.Chain) (pb : proto.pq_ratchet.V1State) : Prop :=
@@ -908,10 +914,18 @@ def recvV1ChainReady (mp : MsgPreamble)
       ∀ c1, (match r.key with
              | none => ok c
              | some es => chain.Chain.add_epoch c es) = ok c1 →
-        ∀ e : U64, e.val = mp.epoch.val - 1 → recvKeyReady c1 e mp.index
+        ∀ e : U64, e.val = mp.epoch.val - 1 →
+          recvKeyReady c1 e mp.index ∧
+          ∀ k c2, chain.Chain.recv_key c1 e mp.index = ok (.Ok k, c2) →
+            EncodeReturns
+              { version_negotiation := none,
+                chain := some (chain.Chain.FunctionalModels.intoPb c2),
+                inner := some (.V1 (v1.chunked.states.serialize.States.FunctionalModels.intoPb
+                  r.state)) }
 
 /-- For a positive message epoch, `recvV1StateReady` (inner state) and `recvV1ChainReady`
-(message length and chain), `recvV1Model` does not panic and its result satisfies `recvV1Post`.
+(message length, chain and encoding), `recvV1Model` does not panic and its result satisfies
+`recvV1Post`.
 `ShapeInv` yields the preconditions of `States::recv` and `States::into_pb`; deque
 well-formedness of every intermediate chain is derived. -/
 theorem recvV1Model_spec (mp : MsgPreamble)
@@ -968,7 +982,7 @@ theorem recvV1Model_spec (mp : MsgPreamble)
       exact ⟨c1, h1, chainDequeWf_of_addEpoch c c1 es hwf (hae es hk) h1⟩
   obtain ⟨c1, hc1, hwf1⟩ := hc1
   simp only [hc1, bind_ok]
-  obtain ⟨hfits, htarget⟩ := hready c1 hc1 msg_key_epoch hepv
+  obtain ⟨⟨hfits, htarget⟩, hencode⟩ := hready c1 hc1 msg_key_epoch hepv
   obtain ⟨⟨kr, c2⟩, hk, hkpost⟩ := WP.spec_imp_exists
     (chain.Chain.recv_key_spec c1 msg_key_epoch mp.index hfits hwf1 htarget)
   simp only [hk, bind_ok]
@@ -990,10 +1004,7 @@ theorem recvV1Model_spec (mp : MsgPreamble)
     (v1.chunked.states.shapeInv_recv states hinv scka_msg r hrr)
   have hwf2 := chainDequeWf_of_recvKeyPost c1 c2 _ _ _ hwf1 hkpost
   obtain ⟨cpb, hcpb, rfl⟩ := WP.spec_imp_exists (chain.Chain.into_pb_spec c2 hwf2)
-  obtain ⟨bytes, hb, hdt⟩ := WP.spec_imp_exists (encode_state_pb_spec
-    { version_negotiation := none,
-      chain := some (chain.Chain.FunctionalModels.intoPb c2),
-      inner := some (.V1 (v1.chunked.states.serialize.States.FunctionalModels.intoPb r.state)) })
+  obtain ⟨bytes, hb, hdt⟩ := WP.spec_imp_exists (encode_state_pb_spec _ (hencode k c2 hk))
   simp only [hvs, hcpb, hb, bind_ok, alloc.vec.Vec.is_empty]
   by_cases hkv : k.val = []
   · simp only [List.isEmpty_iff, hkv, ↓reduceIte, WP.spec_ok]
@@ -1008,7 +1019,7 @@ V1 state without `version_negotiation` and a V1 message: the result satisfies
 `recvV1Post mp none ch pb` — the chain is rebuilt from `st.chain` only, the message key is
 `recv_key (msg.epoch - 1) msg.index`, the re-encoded state has `version_negotiation = None`,
 and an empty key is reported as `None`.  Requires `recvV1StateReady` (`ShapeInv` for the inner
-state) and `recvV1ChainReady` (message length and chain-side readiness). -/
+state) and `recvV1ChainReady` (message length, chain-side readiness and successful encoding). -/
 theorem recv_spec_equal_v1_no_negotiation (state msg : alloc.vec.Vec U8)
     (mp : MsgPreamble) (ch : Option proto.pq_ratchet.Chain) (pb : proto.pq_ratchet.V1State)
     (hpre : msg_preamble msg = ok (.Ok mp))
@@ -1080,19 +1091,25 @@ def recvPost (state msg : alloc.vec.Vec U8) (result : core.result.Result Recv Er
   (∀ mp st, msg_preamble msg = ok (.Ok mp) → decode_state state = ok (.Ok st) →
     recvDecodedPost mp st result)
 
-/-- Everything `recv_spec` assumes, each item guarded by the path of `recv` that needs it:
+/-- Everything `recv_spec` assumes once the minimum version check passes:
 
 * `Ordering::Greater`: `recv_key (0, msg.index)` is ready on the chain `chain_from`
-  reconstructs from `st.chain`/`vn`;
+  reconstructs from `st.chain`/`vn`, and the updated record can be encoded after a successful
+  `recv_key`;
 * `Ordering::Equal`: the inner state that `States::from_pb` yields satisfies `ShapeInv` and its
   epoch can be incremented (`recvV1StateReady`), and the message length and the chain are ready
   (`recvV1ChainReady`: `add_epoch` for the emitted epoch secret, `recv_key` at
-  `(msg.epoch - 1, msg.index)`). -/
+  `(msg.epoch - 1, msg.index)`, and encoding after a successful `recv_key`). -/
 def recvInputsOk (state msg : alloc.vec.Vec U8) : Prop :=
   ∀ mp st, msg_preamble msg = ok (.Ok mp) → decode_state state = ok (.Ok st) →
-    ∀ pb, st.inner = some (.V1 pb) →
+    ∀ pb, st.inner = some (.V1 pb) → ¬ mp.version < minVersionU8 st →
       (∀ vn, st.version_negotiation = some vn → 1 < mp.version.val →
-        ∀ c, chainFrom st.chain (some vn) = ok (.Ok c) → recvKeyReady c 0#u64 mp.index) ∧
+        ∀ c, chainFrom st.chain (some vn) = ok (.Ok c) →
+          recvKeyReady c 0#u64 mp.index ∧
+          ∀ k c', chain.Chain.recv_key c 0#u64 mp.index = ok (.Ok k, c') →
+            EncodeReturns
+              { version_negotiation := some vn,
+                chain := some (chain.Chain.FunctionalModels.intoPb c'), inner := some (.V1 pb) }) ∧
       (mp.version.val = 1 →
         recvV1StateReady mp pb ∧ recvV1ChainReady mp st.version_negotiation st.chain pb)
 
@@ -1119,9 +1136,9 @@ theorem recvInputsOk_of_empty (state msg : alloc.vec.Vec U8) (h_empty : state.va
 /-- **Spec theorem for `spqr.recv`** (total):
 
 Under `recvInputsOk state msg` `recv` does not panic and its result satisfies
-`recvPost state msg`.  `recvInputsOk` assumes of no sub-call that it does not panic: on the
-same-version V1 path it asks that the inner state satisfies `ShapeInv`, from which progress of
-`States::recv` and `States::into_pb` is proved.  Errors of `msg_preamble`/`decode_state` are
+`recvPost state msg`. The premise includes successful encoding on the branches that reach
+the encoder. On the same-version V1 path, `ShapeInv` ensures progress of `States::recv` and
+`States::into_pb`. Errors of `msg_preamble`/`decode_state` are
 passed through, and otherwise `recvDecodedPost` names the exact result of the branch the
 parsed preamble and decoded state select (which error; the key from `recv_key` at epoch `0`
 resp. `msg.epoch - 1`; the output of `encode_state_pb` on the new state, with `version_negotiation`
@@ -1184,13 +1201,16 @@ theorem recv_spec (state msg : alloc.vec.Vec U8) (hin : recvInputsOk state msg) 
     · rw [recv_eq_v0_negotiating state msg mp vn ch hpre hdec hlt, WP.spec_ok]
       simp only [hlt, ↓reduceIte]
   · -- V1, no negotiation: `min_version = 1`
-    obtain ⟨-, hv1⟩ := hin pb rfl
     unfold recvDecodedPost minVersionU8 currentVersionU8
     simp only [UScalar.lt_equiv]
     rcases Nat.lt_trichotomy mp.version.val 1 with hlt | heq | hgt
     · rw [recv_eq_minimum_version_no_negotiation state msg mp ch pb hpre hdec hlt, WP.spec_ok]
       simp only [UScalar.ofNatCore_val_eq, hlt, ↓reduceIte]
     · rw [recv_eq_equal_v1_no_negotiation state msg mp ch pb hpre hdec heq]
+      have hmin : ¬ mp.version <
+          minVersionU8 { version_negotiation := none, chain := ch, inner := some (.V1 pb) } := by
+        simp [minVersionU8, currentVersionU8, UScalar.lt_equiv, heq]
+      obtain ⟨-, hv1⟩ := hin pb rfl hmin
       refine WP.spec_mono (recvV1Model_spec mp none ch pb
         (epoch_pos_of_msg_preamble msg mp hpre (by omega)) (hv1 heq).1 (hv1 heq).2)
         (fun r hr => ?_)
@@ -1199,13 +1219,13 @@ theorem recv_spec (state msg : alloc.vec.Vec U8) (hin : recvInputsOk state msg) 
       simp only [UScalar.ofNatCore_val_eq, show ¬mp.version.val < 1 by omega, ↓reduceIte,
         Nat.compare_eq_gt.mpr hgt]
   · -- V1, negotiating
-    obtain ⟨hready, hv1⟩ := hin pb rfl
     unfold recvDecodedPost minVersionU8
     simp only
     by_cases hge : mp.version < IScalar.hcast .U8 vn.min_version
     · rw [recv_eq_minimum_version_negotiating state msg mp vn ch _ hpre hdec hge, WP.spec_ok]
       simp only [hge, ↓reduceIte]
     simp only [hge, ↓reduceIte]
+    obtain ⟨hready, hv1⟩ := hin pb rfl hge
     rcases Nat.lt_trichotomy mp.version.val 1 with hlt | heq | hgt
     · -- downgrade to V0
       have hv0 : mp.version.val = 0 := by omega
