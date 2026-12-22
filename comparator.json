@@ -18,5 +18,8 @@
     "spqr.decode_state_pb_total",
     "spqr.encode_state_pb_roundtrip",
     "spqr.kdf.hkdf_to_slice_spec"
-  ]
+  ],
+  "external_kernels": {
+    "nanoda": ["nanoda_bin"]
+  }
 }

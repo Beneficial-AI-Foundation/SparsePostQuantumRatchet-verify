@@ -28,19 +28,25 @@ Maintained by [The Beneficial AI Foundation](https://www.beneficialaifoundation.
 [`PublicApiProofs.lean`](./PublicApiProofs.lean) exposes the existing proofs from `Spqr/Specs/Lib/`.
 
 On Linux with [Bubblewrap](https://github.com/containers/bubblewrap) available, run `lake build`
-to prepare the dependencies, then `lake comparator`. The Lean CI workflow runs the same comparison.
-Comparator checks the six theorem statements and their transitive axiom dependencies, then rechecks
-the proofs in Lean's kernel. The `sorry` stubs in the challenge mark the statements to compare.
-`comparator.json` excludes `sorryAx` from the permitted proof dependencies.
+to prepare the dependencies, then run the same command as Lean CI.
+
+```bash
+PATH="$(lean --print-prefix)/bin:$PATH" lake comparator
+```
+
+Comparator checks the six theorem statements and their transitive axiom dependencies. Both Lean's
+kernel and the independent Nanoda kernel bundled with Lean recheck the proofs. The `sorry` stubs in
+the challenge mark the statements to compare. `comparator.json` excludes `sorryAx` from the permitted
+proof dependencies.
 
 The [allowlist](./comparator.json) permits Lean's `propext`, `Classical.choice`, and `Quot.sound`,
-plus these project axioms:
+along with the following project axioms.
 
 - `spqr.decode_state_pb_total` and `spqr.encode_state_pb_roundtrip` cover protobuf decoding
   totality and the round trip after successful encoding.
 - `spqr.kdf.hkdf_to_slice_spec` specifies the external HKDF implementation.
 - `libcrux_hmac.hmac_sha256_tag32_spec` specifies the external HMAC tag length.
-- `alloc.fmt.format_spec` specifies the external formatting operation.
+- `alloc.fmt.format_spec` assumes that formatting error messages succeeds.
 
 When changing a public contract, review the statement in `Challenge.lean` together with its proof
 and the model definitions it uses. Update `comparator.json` when adding or removing a checked claim,

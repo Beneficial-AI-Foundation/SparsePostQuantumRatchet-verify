@@ -108,7 +108,7 @@ jobs:
           fi
 
       - name: Verify public API claims with Comparator
-        run: lake comparator
+        run: PATH="$(lean --print-prefix)/bin:$PATH" lake comparator
 
       - name: Save sorry manifest to cache
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
