@@ -7,6 +7,11 @@ on:
     branches: [ 'main' ]
     paths:
       - 'Spqr/**'
+      - 'SrcTranslated/**'
+      - 'Challenge.lean'
+      - 'PublicApiProofs.lean'
+      - 'comparator.json'
+      - 'lake-manifest.json'
       - 'lakefile.toml'
       - 'lean-toolchain'
       - '.github/workflows/lean.yml'
@@ -94,6 +99,16 @@ jobs:
 
       - name: Axiom audit and sorry manifest
         run: lake env lean scripts/Audit.lean
+
+      - name: Install Bubblewrap
+        run: |
+          if ! command -v bwrap >/dev/null; then
+            sudo apt-get update
+            sudo apt-get install -y bubblewrap
+          fi
+
+      - name: Verify public API claims with Comparator
+        run: lake comparator
 
       - name: Save sorry manifest to cache
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'

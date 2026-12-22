@@ -1,0 +1,22 @@
+{
+  "challenge_module": "Challenge",
+  "solution_module": "PublicApiProofs",
+  "theorem_names": [
+    "Spqr.PublicApi.empty_state_spec",
+    "Spqr.PublicApi.initial_state_spec_v0",
+    "Spqr.PublicApi.initial_state_spec_v1",
+    "Spqr.PublicApi.current_version_spec",
+    "Spqr.PublicApi.send_spec",
+    "Spqr.PublicApi.recv_spec"
+  ],
+  "permitted_axioms": [
+    "propext",
+    "Classical.choice",
+    "Quot.sound",
+    "alloc.fmt.format_spec",
+    "libcrux_hmac.hmac_sha256_tag32_spec",
+    "spqr.decode_state_pb_total",
+    "spqr.encode_state_pb_roundtrip",
+    "spqr.kdf.hkdf_to_slice_spec"
+  ]
+}

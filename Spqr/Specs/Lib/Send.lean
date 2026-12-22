@@ -186,6 +186,47 @@ theorem v1.chunked.states.into_pb_of_shapeInv {s : States} (h : ShapeInv s) :
     obtain ⟨m, hm, hinv⟩ := h.decoder hd
     exact (DecoderInv.ready hm hinv).2.2.2.1
 
+/-- The public send postcondition, covering decoding, version dispatch, and state updates. -/
+def SendPost {R : Type} (rngInst : rand_1.rng.Rng R) (cryptoInst : rand_core_1.CryptoRng R)
+    (state : alloc.vec.Vec U8) (rng : R) (result : core.result.Result Send Error × R) : Prop :=
+  ∀ d, decode_state state = ok d → match d with
+  | .Err e => result = (.Err e, rng)
+  | .Ok st => match st.inner with
+    | none => result = (.Ok { state := .new U8, msg := .new U8, key := none }, rng)
+    | some (.V1 pb) => match serialize.States.FunctionalModels.fromPb pb with
+      | .Err e => result = (.Err e, rng)
+      | .Ok s => ∃ ss rng₁, States.send rngInst cryptoInst s rng = ok (.Ok ss, rng₁) ∧
+          let st₁ :=
+            { st with inner := some (.V1 (serialize.States.FunctionalModels.intoPb ss.state)) }
+          result.2 = rng₁ ∧
+          ((st.chain = none ∧ st.version_negotiation = none) →
+            result.1 = .Err .ChainNotAvailable) ∧
+          ((st.chain = none ∧ ∃ vn ∈ st.version_negotiation, vn.min_version.val ≤ 0) →
+            ∃ r, result.1 = .Ok r ∧
+              encode_state_pb st₁ = ok r.state ∧
+              decodesTo r.state st₁ ∧
+              r.msg.val.map UScalar.val = serialize.messageBytes ss.msg 0 ∧
+              r.key = none) ∧
+          ∀ sel,
+            (∃ cpb ∈ st.chain, fromPb cpb = sel) ∨
+              (st.chain = none ∧ ∃ vn ∈ st.version_negotiation, 0 < vn.min_version.val ∧
+                chainFromVersionNegotiation vn = ok sel) →
+            match sel with
+            | .Err e => result.1 = .Err e
+            | .Ok c =>
+              ∃ c₁ ep sk c₂,
+                (match ss.key with | none => c₁ = c | some k => c.add_epoch k = ok c₁) ∧
+                ep.val + 1 = ss.msg.epoch.val ∧ c₁.send_key ep = ok (sk, c₂) ∧
+                chain.sendKeyPost c₁ ep sk c₂ ∧
+                match sk with
+                | .Err e => result.1 = .Err e
+                | .Ok (i, mk) =>
+                  ∃ r, result.1 = .Ok r ∧
+                    encode_state_pb { st₁ with chain := some (intoPb c₂) } = ok r.state ∧
+                    decodesTo r.state { st₁ with chain := some (intoPb c₂) } ∧
+                    r.msg.val.map UScalar.val = serialize.messageBytes ss.msg i.val ∧
+                    r.key = some mk
+
 /-- **Spec theorem for `spqr::send`**:
 
 If `fill_bytes` of the generator never panics (`h_fill`) and `SendAssumptions` holds (including
@@ -237,44 +278,9 @@ theorem send_spec {R : Type} (rngInst : rand_1.rng.Rng R)
       rngInst.rand_core_1RngCoreInst.fill_bytes r s ⦃ fun _ => True ⦄)
     (h_assumptions : SendAssumptions rngInst cryptoInst state rng) :
     send rngInst cryptoInst state rng ⦃
-      (result : core.result.Result Send Error × R) =>
-      ∀ d, decode_state state = ok d → match d with
-      | .Err e => result = (.Err e, rng)
-      | .Ok st => match st.inner with
-        | none => result = (.Ok { state := .new U8, msg := .new U8, key := none }, rng)
-        | some (.V1 pb) => match serialize.States.FunctionalModels.fromPb pb with
-          | .Err e => result = (.Err e, rng)
-          | .Ok s => ∃ ss rng₁, States.send rngInst cryptoInst s rng = ok (.Ok ss, rng₁) ∧
-              let st₁ :=
-                { st with inner := some (.V1 (serialize.States.FunctionalModels.intoPb ss.state)) }
-              result.2 = rng₁ ∧
-              ((st.chain = none ∧ st.version_negotiation = none) →
-                result.1 = .Err .ChainNotAvailable) ∧
-              ((st.chain = none ∧ ∃ vn ∈ st.version_negotiation, vn.min_version.val ≤ 0) →
-                ∃ r, result.1 = .Ok r ∧
-                  encode_state_pb st₁ = ok r.state ∧
-                  decodesTo r.state st₁ ∧
-                  r.msg.val.map UScalar.val = serialize.messageBytes ss.msg 0 ∧
-                  r.key = none) ∧
-              ∀ sel,
-                (∃ cpb ∈ st.chain, fromPb cpb = sel) ∨
-                  (st.chain = none ∧ ∃ vn ∈ st.version_negotiation, 0 < vn.min_version.val ∧
-                    chainFromVersionNegotiation vn = ok sel) →
-                match sel with
-                | .Err e => result.1 = .Err e
-                | .Ok c =>
-                  ∃ c₁ ep sk c₂,
-                    (match ss.key with | none => c₁ = c | some k => c.add_epoch k = ok c₁) ∧
-                    ep.val + 1 = ss.msg.epoch.val ∧ c₁.send_key ep = ok (sk, c₂) ∧
-                    chain.sendKeyPost c₁ ep sk c₂ ∧
-                    match sk with
-                    | .Err e => result.1 = .Err e
-                    | .Ok (i, mk) =>
-                      ∃ r, result.1 = .Ok r ∧
-                        encode_state_pb { st₁ with chain := some (intoPb c₂) } = ok r.state ∧
-                        decodesTo r.state { st₁ with chain := some (intoPb c₂) } ∧
-                        r.msg.val.map UScalar.val = serialize.messageBytes ss.msg i.val ∧
-                        r.key = some mk ⦄ := by
+      (result : core.result.Result Send Error × R) => SendPost rngInst cryptoInst state rng result
+    ⦄ := by
+  unfold SendPost
   have h_v0 : (0#i32 + 0#i32 : Result I32) = ok 0#i32 ∧ IScalar.cast .I32 0#i32 = 0#i32 := by
     obtain ⟨z, hz, hzv⟩ := WP.spec_imp_exists
       (IScalar.add_spec (x := 0#i32) (y := 0#i32) (by scalar_tac) (by scalar_tac))
