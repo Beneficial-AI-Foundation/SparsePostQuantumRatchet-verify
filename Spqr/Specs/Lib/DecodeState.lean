@@ -62,9 +62,7 @@ theorem decode_state_encode_state_pb (st : proto.pq_ratchet.PqRatchetState)
     simpa [alloc.vec.Vec.length] using hne
   simp only [alloc.vec.Vec.is_empty, alloc.vec.Vec.as_slice, bind_ok, hlen, Bool.false_eq_true,
     ↓reduceIte]
-  obtain ⟨bytes', h', hdec⟩ := WP.spec_imp_exists (encode_state_pb_spec st)
-  obtain rfl := Result.ok_injective (h'.symm.trans h)
-  rw [hdec _ (by simp)]
+  rw [encode_state_pb_roundtrip st bytes h _ (by simp)]
   simp only [bind_ok, core.result.Result.map_err_Ok]
 
 end spqr
