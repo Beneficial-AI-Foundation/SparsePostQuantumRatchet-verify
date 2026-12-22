@@ -8,7 +8,9 @@ relaxedAutoImplicit = false
 weak.linter.mathlibStandardSet = true
 # Mathlib's header linter hardcodes the required license line ("... the file LICENSE."), which
 # does not match this project's `LICENSE-APACHE`.  We disable it and use our customised version.
-# When the upstream PR lands, re-enable the mathlib version.
+# Mathlib v4.36.0 makes the license line configurable.
+# TODO: re-enable the mathlib version, see
+# https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/856.
 weak.linter.style.header = false
 weak.linter.style.headerAlt.license = "Released under Apache 2.0 license as described in the file LICENSE-APACHE."
 maxRecDepth = 10000
@@ -17,10 +19,11 @@ maxRecDepth = 10000
 name = "aeneas"
 git = "https://github.com/AeneasVerif/aeneas.git"
 subDir = "backends/lean"
-rev = "nightly-2026.11.03-ab34bd2"
+rev = "nightly-2026.12.17-ab0f217"
 
-# Slightly modified copy of Mathlib's header linter (`linter.style.headerAlt`).  Pending the upstream
-# PR which adds a config option and then this will be removed from here.
+# Slightly modified copy of Mathlib's header linter (`linter.style.headerAlt`).
+# TODO: remove it for Mathlib's linter, see
+# https://github.com/Beneficial-AI-Foundation/SparsePostQuantumRatchet-verify/issues/856.
 [[lean_lib]]
 name = "HeaderLinter"
 

@@ -151,7 +151,7 @@ theorem clmul_poly_eq_mul (a b : BinaryPoly) (n : Nat)
       have hind : clmul_poly a b n = clmul_poly a (b - X ^ n) n :=
         clmul_poly_coeff_eq a b (b - X ^ n) n fun i hi => by
           have : i ≠ n := by omega
-          simp [coeff_sub, coeff_X_pow, this]
+          simp [coeff_X_pow, this]
       rw [hind]
       rcases eq_or_ne (b - X ^ n) 0 with hzero | hne
       · rw [hzero, clmul_poly_b_zero, zero_add, sub_eq_zero.mp hzero]

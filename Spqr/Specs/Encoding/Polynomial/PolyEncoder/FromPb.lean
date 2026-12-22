@@ -22,6 +22,7 @@ import Spqr.Math.Gf16.Irreducible
 import Spqr.Math.Poly.Basic.Zero
 import Spqr.Math.Poly.LinearFactors.Degree
 import Spqr.Specs.Encoding.Polynomial.Pt.Deserialize
+import Spqr.Specs.Aeneas.ArrayFromFn
 
 /-! # Spec theorem for `PolyEncoder::from_pb`: loop body 0
 
@@ -609,13 +610,10 @@ theorem from_pb_spec_postcond (pb : proto.pq_ratchet.PolynomialEncoder) :
       have h_len' : pb.polys.length = 16 := by scalar_tac
       obtain ⟨p0, hp0, -⟩ := WP.spec_imp_exists (Poly.zero_spec 1#usize)
       step as ⟨out, h_out⟩
-      case l => exact List.replicate 16 p0
-      case hl =>
-        apply core.array.from_fn_loop_const
-        · intro g i
-          simp [from_pb.closure_1.Insts.CoreOpsFunctionFnMutTupleUsizePoly.call_mut, hp0]
-        · scalar_tac
-      case hlen => simp
+      case v => exact p0
+      case h_const =>
+        intro g i
+        simp [from_pb.closure_1.Insts.CoreOpsFunctionFnMutTupleUsizePoly.call_mut, hp0]
       simp only [core.slice.Slice.iter, bind_ok]
       step as ⟨iter, h_iter, h_cnt⟩
       step with from_pb_loop0.loop_spec pb.idx pb.polys iter out
@@ -671,13 +669,10 @@ theorem from_pb_spec_postcond (pb : proto.pq_ratchet.PolynomialEncoder) :
           simp only [bne_iff_ne, ne_eq, not_not] at h_ne
           scalar_tac
         step as ⟨out, h_out⟩
-        case l => exact List.replicate 16 ⟨alloc.vec.Vec.new GF16⟩
-        case hl =>
-          apply core.array.from_fn_loop_const
-          · intro g i
-            simp [from_pb.closure.Insts.CoreOpsFunctionFnMutTupleUsizePoint.call_mut]
-          · scalar_tac
-        case hlen => simp
+        case v => exact ⟨alloc.vec.Vec.new GF16⟩
+        case h_const =>
+          intro g i
+          simp [from_pb.closure.Insts.CoreOpsFunctionFnMutTupleUsizePoint.call_mut]
         step with from_pb_loop1.loop_spec pb.idx pb.pts { start := 0#usize, «end» := n } out
           (by simp only; scalar_tac) (by simp only; omega) (by simp only; scalar_tac)
           (fun j hj => absurd hj (by simp)) as ⟨r, h_r⟩

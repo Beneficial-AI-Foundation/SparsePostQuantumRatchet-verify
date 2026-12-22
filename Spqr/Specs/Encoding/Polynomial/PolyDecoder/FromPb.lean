@@ -11,6 +11,7 @@ import Spqr.Specs.Aeneas.RangeIteratorNext
 import Spqr.Specs.Aeneas.SliceChunksExact
 import Spqr.Specs.Encoding.Polynomial.Pt.Deserialize
 public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.FunctionalModels
+import Spqr.Specs.Aeneas.ArrayFromFn
 
 /-!
 # Spec theorems for `spqr::encoding::polynomial::PolyDecoder::from_pb`
@@ -387,10 +388,9 @@ theorem from_pb_spec (pb : proto.pq_ratchet.PolynomialDecoder) :
     cases pb
     exact (WP.spec_ok _).mpr (by rw [fromPb, dite_eq_right fun h => h16 h.1])
   next h16 =>
-    refine WP.spec_bind (core.array.from_fn_spec 16#usize _ () _ (core.array.from_fn_loop_const
-      from_pb.closure.Insts.CoreOpsFunctionFnMutTupleUsizeSortedSetPt (alloc.vec.Vec.new Pt)
-      (fun _ _ => bind_ok _ _) _ _ _ ((UScalar.hrBounds 16#usize).trans_eq
-        ((UScalar.rMax_eq_max _).trans UScalar.max_USize_eq))) rfl) ?_
+    refine WP.spec_bind (core.array.from_fn_const_spec 16#usize
+      from_pb.closure.Insts.CoreOpsFunctionFnMutTupleUsizeSortedSetPt () (alloc.vec.Vec.new Pt)
+      (fun _ _ => bind_ok _ _)) ?_
     exact fun _ _ => from_pb_loop0.loop_spec _ pb _ (not_not.mp h16) rfl
       fun j hj => (Nat.not_lt_zero j hj).elim
 

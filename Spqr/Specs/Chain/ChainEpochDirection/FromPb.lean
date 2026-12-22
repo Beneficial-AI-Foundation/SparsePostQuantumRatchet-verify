@@ -36,5 +36,6 @@ theorem from_pb_spec (pb : proto.pq_ratchet.chain.epoch.EpochDirection) :
       result = FunctionalModels.fromPb pb ⦄ := by
   unfold from_pb FunctionalModels.fromPb
   step*
+  all_goals simp_all [alloc.vec.Vec.length]
 
 end spqr.chain.ChainEpochDirection
