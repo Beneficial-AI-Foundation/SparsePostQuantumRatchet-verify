@@ -191,13 +191,17 @@ end U32.Insts.CoreConvertTryFromU64TryFromIntError
 
 /-- [core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str]:
     Source: '/rustc/library/core/src/fmt/mod.rs', lines 2669:4-2673:15
-    Name pattern: [core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str] -/
+    Name pattern: [core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str]
+
+    Modelled like the Aeneas `core.fmt.Formatter.write_str`, which the derived
+    `Debug` of a fieldless enum called before this helper existed: it succeeds
+    and returns the formatter unchanged. -/
 @[rust_fun
   "core::fmt::{core::fmt::Formatter<'a>}::debug_c_like_enum_write_str"]
-noncomputable opaque core.fmt.Formatter.debug_c_like_enum_write_str
-  :
-  core.fmt.Formatter → Str → Std.Usize → Result ((core.result.Result Unit
-    core.fmt.Error) × core.fmt.Formatter)
+def core.fmt.Formatter.debug_c_like_enum_write_str
+  (f : core.fmt.Formatter) (_ : Str) (_ : Std.Usize) :
+  Result ((core.result.Result Unit core.fmt.Error) × core.fmt.Formatter) :=
+  .ok (.Ok (), f)
 
 /-- [core::fmt::{core::fmt::Display for &0 (T)}::fmt]:
     Source: '/rustc/library/core/src/fmt/mod.rs', lines 2865:12-2865:58
