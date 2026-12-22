@@ -19,6 +19,7 @@ import Spqr.Math.Gf16.Irreducible
 import Spqr.Math.Poly.LinearFactors.Degree
 import Spqr.Specs.Aeneas.VecExtendFromSlice
 import Spqr.Specs.Encoding.Polynomial.Poly.Serialize
+import Spqr.Specs.Aeneas.ArrayFromFn
 
 /-! # Spec theorem for `PolyEncoder::encode_bytes_base`: loop body 0
 
@@ -361,15 +362,8 @@ theorem encode_bytes_base_spec (msg : Slice U8)
       | _ => False ⦄ := by
   unfold encode_bytes_base
   step*
-  case hl =>
-    refine core.array.from_fn_loop_const _
-      (⟨alloc.vec.Vec.new encoding.gf.GF16⟩ : Point)
-      call_mut_ok msg 0#usize (16#usize).val ?_
-    simp only [show (16#usize).val = 16 from rfl, show (0#usize : Usize).val = 0 from rfl,
-      Nat.zero_add]
-    exact Nat.le_trans (by norm_num) pow16_mul16_le_usize_max
-  case hlen =>
-    simp only [show (16#usize).val = 16 from rfl, List.length_replicate]
+  case v => exact (⟨alloc.vec.Vec.new encoding.gf.GF16⟩ : Point)
+  case h_const => exact call_mut_ok
   case hy => cases System.Platform.numBits_eq <;> simp_all
   case hmax =>
     have h3 : i3.val = 65536 := by rwa [← shift16_mod_usize_size]

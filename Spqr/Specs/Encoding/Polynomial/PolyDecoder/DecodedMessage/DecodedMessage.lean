@@ -15,6 +15,7 @@ public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.PointsValid
 public import Spqr.Math.Poly.Basic.Defs
 public import Spqr.Specs.Encoding.Polynomial.PolyDecoder.DecodedMessage.Defs
 public import SrcTranslated.Funs
+import Spqr.Specs.Aeneas.ArrayFromFn
 
 /-!
 # Spec theorem for `spqr::encoding::polynomial::
@@ -654,15 +655,11 @@ theorem decoded_message_spec (self : encoding.polynomial.PolyDecoder)
           BytesDecode self.pts self.pts_needed out.val 0 ⦄ := by
   unfold decoded_message
   step*
-  case l => exact List.replicate 16 none
-  case hl =>
-    apply core.array.from_fn_loop_replicate_default
-    · intro i
-      open DecoderPolyDecoder.decoded_message.closure.Insts in
-      simp [CoreOpsFunctionFnMutTupleUsizeOptionPoly.call_mut]
-      rfl
-    · scalar_tac
-  case hlen => simp
+  case v => exact none
+  case h_const =>
+    rintro ⟨⟩ i
+    open DecoderPolyDecoder.decoded_message.closure.Insts in
+    simp [CoreOpsFunctionFnMutTupleUsizeOptionPoly.call_mut]
   -- Remaining: reconstruction via loop 1
   step
   rename_i i1 i1_post

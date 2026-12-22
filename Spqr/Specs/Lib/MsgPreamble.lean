@@ -72,11 +72,10 @@ theorem msg_preamble_spec (msg : alloc.vec.Vec U8) :
   simp only [CoreOpsTry.branch]
   step*
   · -- empty message: the default preamble
-    have hnil : msg.val = [] := by simp_all [List.isEmpty_iff]
+    have hnil : msg.val = [] := by simp_all
     have hlen : msg.length = 0 := by simp [alloc.vec.Vec.length, hnil]
     refine ⟨fun _ => ⟨rfl, rfl, rfl, ?_⟩, fun h => absurd h (by omega)⟩
     simp_all
-  · simp_all [List.length_pos_iff]
   match r with
   | .Err _ => close_err
   | .Ok epochV =>
@@ -119,11 +118,9 @@ theorem msg_preamble_of_blocks (msg : alloc.vec.Vec U8) (n₁ n₂ e i : ℕ)
         p.index.val = i ∧ p.remaining.val = msg.val.drop (1 + n₁ + n₂) ⦄ := by
   unfold msg_preamble
   simp only [CoreOpsTry.branch]
-  have hnemp : alloc.vec.Vec.is_empty alloc.alloc.Global msg = ok false := by
-    simp only [alloc.vec.Vec.is_empty]
-    have : msg.val ≠ [] := by
-      intro h; simp [alloc.vec.Vec.length, h] at hne
-    simpa [List.isEmpty_iff] using this
+  have hnemp : alloc.vec.Vec.is_empty msg = ok false := by
+    simp only [alloc.vec.Vec.is_empty, ok.injEq, decide_eq_false_iff_not]
+    omega
   rw [hnemp]
   simp only [bind_ok, Bool.false_eq_true, ↓reduceIte]
   step as ⟨version, hver⟩

@@ -153,6 +153,6 @@ theorem mult_spec
   unfold mult
   step*
   apply @mult_result_eq N self.coefficients m a
-  all_goals simp_all
+  simp_all
 
 end spqr.encoding.polynomial.PolyConst

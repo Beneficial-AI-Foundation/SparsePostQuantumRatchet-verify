@@ -15,6 +15,7 @@ import Mathlib.Order.Int.ConditionallyCompleteOrder
 public import Mathlib.Tactic.ComputeDegree
 import Spqr.Specs.Encoding.Gf.GF16.New
 import Spqr.Specs.Aeneas.RangeIteratorNext
+import Spqr.Specs.Aeneas.ArrayFromFn
 
 
 /-!
@@ -462,14 +463,12 @@ theorem point_at_spec
       exact List.Inhabited_getElem_eq_getElem! _ _ h_lt'
     next h_ge =>
       step as ⟨polys, h_polys⟩
-      case hl =>
-        apply core.array.from_fn_loop_replicate_default
-        · intro i
-          simp [PolyEncoder.point_at.closure.Insts.CoreOpsFunctionFnMutTupleUsizePoly.call_mut,
-                Poly.zero, alloc.vec.Vec.with_capacity]
-          rfl
-        · scalar_tac
-      case hlen => simp
+      case v => exact default
+      case h_const =>
+        rintro ⟨⟩ i
+        simp [PolyEncoder.point_at.closure.Insts.CoreOpsFunctionFnMutTupleUsizePoly.call_mut,
+              Poly.zero, alloc.vec.Vec.with_capacity]
+        rfl
       step as ⟨i1, h_i1⟩
       have h_adm := h_admissible pts hs
       step with point_at_loop0.loop_spec as ⟨polys1, h_polys1⟩

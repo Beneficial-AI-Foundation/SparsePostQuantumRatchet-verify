@@ -23,6 +23,7 @@ import Spqr.Specs.Chain.Chain.IntoPb
 import Spqr.Specs.V1.Chunked.States.Serialize.Message.Deserialize
 import Spqr.Specs.Proto.PqRatchet.Direction.TryFrom
 import Spqr.Specs.Aeneas.VecIndexRangeFull
+import Spqr.Specs.Aeneas.VecIsEmpty
 import Spqr.Auxiliary.Aeneas.SpecImpExists
 /-!
 # Spec theorem for `spqr::recv`
@@ -394,7 +395,7 @@ private theorem decode_state_eq_of_empty (state : alloc.vec.Vec U8) (h_empty : s
     decode_state state =
       ok (.Ok { version_negotiation := none, chain := none, inner := none }) := by
   unfold decode_state
-  simp only [alloc.vec.Vec.is_empty, h_empty, List.isEmpty_nil, bind_ok, ↓reduceIte]
+  simp only [alloc.vec.Vec.is_empty_eq_isEmpty, h_empty, List.isEmpty_nil, bind_ok, ↓reduceIte]
 
 /-- **Spec theorem for `spqr.recv`** (empty persisted state, arbitrary message):
 An empty state decodes to the all-`none` state, so the result is the empty V0 result whenever
@@ -514,7 +515,7 @@ theorem recv_eq_less_v0 (state msg : alloc.vec.Vec U8)
     core.option.Option.expect, Result.ofOption, core.result.Result.expect, init_inner, hdir]
   simp only [Nat.not_eq, UScalar.ofNatCore_val_eq, ne_eq, zero_ne_one, not_false_eq_true,
     one_ne_zero, Order.lt_one_iff, not_lt_zero, or_false, or_self, UScalar.val_not_eq_imp_not_eq,
-    ↓reduceIte, or_true, gt_iff_lt, UScalar.lt_equiv, bind_ok, hcmp]
+    ↓reduceIte, or_true, Bool.or_true, gt_iff_lt, UScalar.lt_equiv, bind_ok, hcmp]
   have htf : proto.pq_ratchet.Version.Insts.CoreConvertTryFromU8String.try_from 0#u8 =
       ok (.Ok proto.pq_ratchet.Version.V0) := by
     unfold proto.pq_ratchet.Version.Insts.CoreConvertTryFromU8String.try_from
@@ -574,7 +575,7 @@ noncomputable def recvV1Model (mp : MsgPreamble)
             let cpb ← chain.Chain.into_pb c2
             let bytes ← encode_state_pb
               { version_negotiation := none, chain := some cpb, inner := some (.V1 vs) }
-            let b ← alloc.vec.Vec.is_empty alloc.alloc.Global k
+            let b ← alloc.vec.Vec.is_empty k
             if b then ok (.Ok { state := bytes, key := none })
             else ok (.Ok { state := bytes, key := some k })
 
@@ -997,7 +998,7 @@ theorem recvV1Model_spec (mp : MsgPreamble)
     let cpb ← chain.Chain.into_pb c2
     let bytes ← encode_state_pb
       { version_negotiation := none, chain := some cpb, inner := some (.V1 vs) }
-    let b ← alloc.vec.Vec.is_empty alloc.alloc.Global k
+    let b ← alloc.vec.Vec.is_empty k
     if b then ok (core.result.Result.Ok (E := Error) (Recv.mk bytes none))
     else ok (core.result.Result.Ok (E := Error) (Recv.mk bytes (some k)))) ⦃ _ ⦄
   have hvs := v1.chunked.states.into_pb_of_shapeInv
@@ -1005,7 +1006,7 @@ theorem recvV1Model_spec (mp : MsgPreamble)
   have hwf2 := chainDequeWf_of_recvKeyPost c1 c2 _ _ _ hwf1 hkpost
   obtain ⟨cpb, hcpb, rfl⟩ := WP.spec_imp_exists (chain.Chain.into_pb_spec c2 hwf2)
   obtain ⟨bytes, hb, hdt⟩ := WP.spec_imp_exists (encode_state_pb_spec _ (hencode k c2 hk))
-  simp only [hvs, hcpb, hb, bind_ok, alloc.vec.Vec.is_empty]
+  simp only [hvs, hcpb, hb, bind_ok, alloc.vec.Vec.is_empty_eq_isEmpty]
   by_cases hkv : k.val = []
   · simp only [List.isEmpty_iff, hkv, ↓reduceIte, WP.spec_ok]
     exact ⟨_, hepv, _, hcr, _, hc1, _, _, hkpost, bytes, hb, hdt,
@@ -1261,7 +1262,8 @@ theorem recv_spec_v0 (state msg : alloc.vec.Vec U8)
   -- An empty message parses to the default preamble (`version = 0`).
   have hpre : ∃ mp : MsgPreamble, msg_preamble msg = ok (.Ok mp) ∧ mp.version = 0#u8 := by
     unfold msg_preamble
-    simp only [alloc.vec.Vec.is_empty, bind_ok, List.isEmpty_iff, h_msg_empty, ↓reduceIte]
+    simp only [alloc.vec.Vec.is_empty_eq_isEmpty, bind_ok, List.isEmpty_iff, h_msg_empty,
+      ↓reduceIte]
     obtain ⟨s, hs, -⟩ := WP.spec_imp_exists (alloc.vec.Vec.index_RangeFull_spec msg)
     rw [hs]
     exact ⟨{ version := 0#u8, epoch := 0#u64, index := 0#u32, remaining := s }, by simp, rfl⟩
