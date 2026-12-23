@@ -45,3 +45,10 @@ root = "Utils.Status"
 # `defaultTargets`, so neither the dummy `@[step]` linter theorems nor the randomized
 [[lean_lib]]
 name = "Tests"
+
+# Comparator builds these modules separately from the default verification targets.
+[[lean_lib]]
+name = "Challenge"
+
+[[lean_lib]]
+name = "PublicApiProofs"
