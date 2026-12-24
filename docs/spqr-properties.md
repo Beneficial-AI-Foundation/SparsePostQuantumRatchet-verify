@@ -15,13 +15,13 @@ References:
 - **Code**: `src/` at `dd8e6b9`, which carries Signal SPQR v1.6.0 (upstream `06959b4`).
   Line numbers refer to that commit. Until 2026-10-15 the catalog cited `d47083c`.
 - **Lean**: `Spqr/` on `main`. Aeneas output is in `SrcTranslated/`. Line numbers in
-  `Spqr/` and `SrcTranslated/` refer to `main` at `27166f8` (2026-11-02).
+  `Spqr/` and `SrcTranslated/` refer to `main` at `d6464b8` (2026-12-23).
 
 Status values:
 
 | Status | Meaning |
 |--------|---------|
-| Proved | Theorem on `main`, no `sorry`, and no hand-written axiom beyond the five §1 documents: `hkdf_to_slice_spec`, `encode_state_pb_spec`, `decode_state_pb_total`, `libcrux_hmac.hmac_sha256_tag32_spec` and `alloc.fmt.format_spec`. (`KeyPairCompressedBytes.from_seed_spec` was the sixth; it is a theorem since #661.) Closures can also contain the Aeneas library's `core.fmt.Formatter` axiom and `native_decide` artifacts of extracted definitions, and `bv_decide` artifacts (ruling S-16, extended 2026-10-15). §1 carries each one's location, postcondition and whether it is avoidable; this cell names them only so that a `Proved` row can be checked against its own definition |
+| Proved | Theorem on `main`, no `sorry`, and no hand-written axiom beyond the five §1 documents: `hkdf_to_slice_spec`, `encode_state_pb_roundtrip`, `decode_state_pb_total`, `libcrux_hmac.hmac_sha256_tag32_spec` and `alloc.fmt.format_spec`. (`KeyPairCompressedBytes.from_seed_spec` is a theorem since #661, and `potentially_fix_state_incorrectly_encoded_by_libcrux_issue_1275_spec` since #802. `encode_state_pb_spec` is a theorem since #857; its earlier unconditional axiom was inconsistent, #851.) Closures can also contain the Aeneas library's `core.fmt.Formatter` axiom and `native_decide` artifacts of extracted definitions, and `bv_decide` artifacts (ruling S-16, extended 2026-10-15). §1 carries each one's location, postcondition and whether it is avoidable; this cell names them only so that a `Proved` row can be checked against its own definition |
 | Proved (branch) | Theorem exists only on a property branch, not on `main`, usually with an open draft PR. A property branch adds no axiom; its row says what its closure contains. The proofs of the closed draft PR #46 (`la/lean-v1-protocol-proofs`) do not count: they used liveness axioms, two of them false as stated. |
 | Open | Statement fixed, no theorem yet |
 | Axiom | Cannot be a theorem: the code calls an opaque library function |
@@ -42,7 +42,7 @@ are retired and are not reused.
 
 Aeneas extracts the whole crate (`aeneas-config.yml` has no `start_from`),
 including `lib.rs` `initial_state`, `send`, `recv`. The extracted code is `src/`
-with the 25 patches in `translation-patches/` applied (each states why and claims
+with the 26 patches in `translation-patches/` applied (each states why and claims
 identical behaviour, apart from logging), and without the items listed under
 `[package.metadata.charon] exclude` in `Cargo.toml` (`gf::accelerated`,
 `gf::check_accelerated`, `log`, some prost-derived impls). The patches'
@@ -55,23 +55,28 @@ Opaque items and how they are handled:
 
 | Item | Handling |
 |------|----------|
-| `kdf::hkdf_to_slice` | Lean `noncomputable opaque` (`SrcTranslated/FunsExternal.lean:2649`); behaviour given by `axiom hkdf_to_slice_spec` (`Spqr/Specs/Kdf/HkdfToSlice.lean:29`) in terms of an RFC 5869 model with `opaque HMAC_SHA256`. One of three hand-written axioms under `Spqr/` (the other two are in the prost row below). |
-| `incremental_mlkem768::potentially_fix_state_incorrectly_encoded_by_libcrux_issue_1275` | Opaque stub (`noncomputable opaque`, `SrcTranslated/FunsExternal.lean:2654`; contains `log::*` under `cfg(not(hax))`). `encaps2` itself is extracted. |
-| `PolyDecoder::decoded_message` | Extracted (`SrcTranslated/Funs.lean:8806`) from a patched body (`translation-patches/polynomial-PolyDecoder-decoded_message.patch`). Specified since #683 (`Spqr/Specs/Encoding/Polynomial/PolyDecoder/DecodedMessage/`), with `binary_search` specified for points (`binary_search_Pt_spec`). |
-| libcrux ML-KEM: `from_seed`, `pk1`, `pk2`, `sk`, `validate_pk_bytes`, `encapsulate1/2`, `decapsulate_compressed_key` | Concrete `def`s since #661 (2026-10-20), not stubs: FIPS 203 models in `SrcTranslated/FunsExternal.lean:1866-2185`, each with a proved spec theorem, over the record `Fips203.stdPrimitives` (`Spqr/Crypto/Fips203/Primitives.lean:72`). `stdPrimitives` is an `opaque` constant for the FIPS 202 hash functions, not an axiom: no theorem can depend on what SHA-3 or SHAKE compute. Built against libcrux-ml-kem 0.0.10. |
-| libcrux `hmac` and the size constants `Ciphertext1::len`, `Ciphertext2::len`, `pk2_len` | Opaque stubs (`noncomputable opaque` at `SrcTranslated/FunsExternal.lean:1727`, `:1811`, `:1819`, `:1843`), not axioms. `pk1_len`, `encaps_state_len` and `SHARED_SECRET_SIZE` are `def`s. Theorems that need the three opaque sizes take them as a premise (`MlkemSizes` in `Spqr/Specs/Braid/StateMachine/Refinement.lean`). Built against libcrux-hmac 0.0.8. |
-| `libcrux_hmac.hmac_sha256_tag32_spec` | **Hand-written** `@[step] axiom` at `SrcTranslated/FunsExternal.lean:1774`, not an aeneas signature stub: it carries a postcondition, namely that the returned tag is 32 bytes (`⦃ (r : alloc.vec.Vec U8) => r.length = 32 ⦄`). **Unavoidable**: `libcrux_hmac.hmac` is itself opaque, so there is nothing to prove the postcondition from. Specialised to `.Sha256` with `some 32#usize`, the only shapes the crate calls, so it adds no surplus assumption. Not unsound. It is in the axiom closure of `mac_hdr_spec` and `mac_ct_spec`, which carry the **Proved** status of mac-inputs. |
-| `KeyPairCompressedBytes.from_seed_spec` | A theorem since #661 (`SrcTranslated/FunsExternal.lean:1912`), no longer an axiom. Removed from the allowlist 2026-10-27. |
-| `incremental_mlkem768::potentially_fix_state_incorrectly_encoded_by_libcrux_issue_1275_spec` | **Hand-written** `@[step] axiom` at `SrcTranslated/FunsExternal.lean:2688`: the hax contract of the opaque function, a result of length 2080 if any. Not in the allowlist, because no gated theorem reaches it yet. |
-| prost `Message` impls for `PqRatchetState` | Not reached by any proof. `lib.rs` routes all state encoding and decoding through `encode_state_pb` / `decode_state_pb` (patch `lib-state_pb.patch`; `noncomputable opaque` at `SrcTranslated/FunsExternal.lean:2698,2703`). **Hand-written** axioms `encode_state_pb_spec` (`Spqr/Specs/Lib/StatePb.lean:40`: encoding succeeds and decodes back to the encoded state) and `decode_state_pb_total` (`:45`: decoding never panics). **Unavoidable** while prost is opaque. That prost's encode/decode round-trips `PqRatchetState` is assumed, not checked here. Admitted to the gate-4 allowlist 2026-10-15 (user decision; block "Trusted base added on main, admitted 2026-10-15"). |
-| `alloc::fmt::format` | **Hand-written** `@[step] axiom alloc.fmt.format_spec` at `SrcTranslated/FunsExternal.lean:1310`: formatting succeeds, the string is unspecified. Needed because upstream v1.6.0 builds error strings with `format!` (`src/v1/chunked/states/serialize.rs:116`, `src/lib.rs:183`, both formatting a `u8`). Avoidable only by modelling `alloc.fmt.format`. In the closure of `Message.deserialize_spec` (message-wire-format). Admitted to the gate-4 allowlist 2026-10-15 (user decision; block "Trusted base added on main, admitted 2026-10-15"). |
+| `kdf::hkdf_to_slice` | Lean `noncomputable opaque` (`SrcTranslated/FunsExternal.lean:2498`); behaviour given by `axiom hkdf_to_slice_spec` (`Spqr/Specs/Kdf/HkdfToSlice.lean:29`) in terms of an RFC 5869 model with `opaque HMAC_SHA256`. One of three hand-written axioms under `Spqr/` (the other two are in the prost row below). |
+| `incremental_mlkem768::potentially_fix_state_incorrectly_encoded_by_libcrux_issue_1275` | Extracted since #802 (`SrcTranslated/Funs.lean:9439`), no longer an opaque stub. Its hax contract is the theorem `potentially_fix_state_incorrectly_encoded_by_libcrux_issue_1275_spec` (a 2080-byte state gives a result of length 2080, if any), and `..._stateOut` shows that it returns `None` on every state that the FIPS 203 model of `encapsulate1` writes (`Spqr/Specs/IncrementalMlkem768/PotentiallyFixState.lean`). The hand-written contract axiom is deleted. |
+| `PolyDecoder::decoded_message` | Extracted (`SrcTranslated/Funs.lean:8823`) from a patched body (`translation-patches/polynomial-PolyDecoder-decoded_message.patch`). Specified since #683 (`Spqr/Specs/Encoding/Polynomial/PolyDecoder/DecodedMessage/`), with `binary_search` specified for points (`binary_search_Pt_spec`). |
+| libcrux ML-KEM: `from_seed`, `pk1`, `pk2`, `sk`, `validate_pk_bytes`, `encapsulate1/2`, `decapsulate_compressed_key` | Concrete `def`s since #661 (2026-10-20), not stubs: FIPS 203 models in `SrcTranslated/FunsExternal.lean:1606-2045`, each with a proved spec theorem, over the record `Fips203.stdPrimitives` (`Spqr/Crypto/Fips203/Primitives.lean:72`). `stdPrimitives` is an `opaque` constant for the FIPS 202 hash functions, not an axiom: no theorem can depend on what SHA-3 or SHAKE compute. Built against libcrux-ml-kem 0.0.10. |
+| libcrux `hmac` | Opaque stub (`noncomputable opaque` at `SrcTranslated/FunsExternal.lean:1548`), not an axiom. Built against libcrux-hmac 0.0.8. |
+| libcrux size functions `Ciphertext1::len`, `Ciphertext2::len`, `pk2_len` | Hand-written `def`s since #816 (`SrcTranslated/FunsExternal.lean:1632`, `:1649`, `:1682`), with the libcrux-ml-kem 0.0.10 bodies: the two ciphertext lengths return their length parameter, and `pk2_len` returns 1152. Each has a step spec. They are models, checked against the libcrux source by reading, not extracted. `pk1_len`, `encaps_state_len` and `SHARED_SECRET_SIZE` were already `def`s. The former premise `MlkemSizes` is gone. |
+| `libcrux_hmac.hmac_sha256_tag32_spec` | **Hand-written** `@[step] axiom` at `SrcTranslated/FunsExternal.lean:1595`, not an aeneas signature stub: it carries a postcondition, namely that the returned tag is 32 bytes (`⦃ (r : alloc.vec.Vec U8) => r.length = 32 ⦄`). **Unavoidable**: `libcrux_hmac.hmac` is itself opaque, so there is nothing to prove the postcondition from. Specialised to `.Sha256` with `some 32#usize`, the only shapes the crate calls, so it adds no surplus assumption. Not unsound. It is in the axiom closure of `mac_hdr_spec` and `mac_ct_spec`, which carry the **Proved** status of mac-inputs. |
+| `KeyPairCompressedBytes.from_seed_spec` | A theorem since #661 (`SrcTranslated/FunsExternal.lean:1761`), no longer an axiom. Removed from the allowlist 2026-10-27. |
+| prost `Message` impls for `PqRatchetState` | Not reached by any proof. `lib.rs` routes all state encoding and decoding through `encode_state_pb` / `decode_state_pb` (patch `lib-state_pb.patch`; `noncomputable opaque` at `SrcTranslated/FunsExternal.lean:2541,2546`). **Hand-written** axioms `encode_state_pb_roundtrip` (`Spqr/Specs/Lib/StatePb.lean:41`: every successful encoding decodes back to the encoded state) and `decode_state_pb_total` (`:55`: decoding never panics). **Unavoidable** while prost is opaque. Until #857 the first axiom was `encode_state_pb_spec`, which also claimed that encoding always succeeds. #851 derived `False` from it. `encode_state_pb_spec` is now a theorem with the premise `EncodeReturns` (encoding returns), and the specs of `initial_state`, `send` and `recv` assume `EncodeReturns` for the record they encode. That prost's encode/decode round-trips `PqRatchetState` is assumed, not checked here. Admitted to the gate-4 allowlist 2026-10-15 (user decision; block "Trusted base added on main, admitted 2026-10-15"). |
+| `alloc::fmt::format` | **Hand-written** `@[step] axiom alloc.fmt.format_spec` at `SrcTranslated/FunsExternal.lean:1146`: formatting succeeds, the string is unspecified. Needed because upstream v1.6.0 builds error strings with `format!` (`src/v1/chunked/states/serialize.rs:116`, `src/lib.rs:183`, both formatting a `u8`). Avoidable only by modelling `alloc.fmt.format`. In the closure of `Message.deserialize_spec` (message-wire-format). Admitted to the gate-4 allowlist 2026-10-15 (user decision; block "Trusted base added on main, admitted 2026-10-15"). |
 
-Hand-written `sorry`s on `main`: none (`grep -rn sorry Spqr SrcTranslated` is empty
-at `dd8e6b9`). The map-iterator `next := sorry` instance (aeneas#1043) is gone since
+Hand-written `sorry`s on `main`: none (at `d6464b8`, `grep -rn sorry Spqr SrcTranslated`
+matches only docstrings in `Spqr/Crypto/Fips203/`). The map-iterator `next := sorry` instance (aeneas#1043) is gone since
 the re-extraction (#658). Closures can also contain `bv_decide` artifacts
 (`spqr.util.inz_spec._native.bv_decide.ax_1_13`, in `inz_spec` and through it
 `verify_hdr_spec` / `verify_ct_spec`). These are covered by ruling S-16 as extended
 2026-10-15 to `._native.bv_decide.ax_*` artifacts (user decision).
+
+Since #860, CI checks six public API theorems (`empty_state_spec`, `initial_state_spec_v0`,
+`initial_state_spec_v1`, `current_version_spec`, `send_spec`, `recv_spec`) with Lean Comparator
+against the statements in `Challenge.lean`, with both the Lean kernel and the Nanoda kernel. Its
+allowlist (`comparator.json`) is Lean's three axioms and the five hand-written axioms above.
 
 Layers, from the spec's point of view:
 
@@ -140,7 +145,7 @@ Source: Spec §1.1; SCKA Def. 3.1
 Reduces to: both parties' `EpochSecret.secret` for epoch `t` equal
 `KDF_OK(ss, t)` for the same ML-KEM shared secret `ss`, which needs kem-correctness
 (KEM roundtrip) and kdf-ok-sites (both KDF_OK sites identical). Status: **Open**.
-kem-correctness is no longer an axiom, but it holds only under the K-PKE noise bound. So a
+kem-correctness is proved (#844), but only under the K-PKE noise bound. So a
 deterministic statement carries that bound as a premise for each epoch's key pair and
 message. A statement without the premise is probabilistic: the parties disagree with
 probability at most `q · ε`, which needs the SCKA correctness game of the SCKA paper
@@ -202,15 +207,22 @@ secrets that the calls pass to `Chain::add_epoch` carry consecutive epochs. So t
 The proof needs three support results:
 
 1. If `States::from_pb` succeeds on the output of `States::into_pb`, it gives the same
-   variant and the same inner epoch. So `keyFloor` survives the save. A full round trip is
-   not needed, and states-pb-roundtrip stays open.
-2. The prost codec gives back the encoded state. This is the axiom `encode_state_pb_spec`.
+   variant and the same inner epoch. So `keyFloor` survives the save. For reachable states
+   the full round trip is now proved (reachable-states-pb-valid, #846).
+2. The prost codec gives back the encoded state. This is `encode_state_pb_spec`, a theorem
+   from the axiom `encode_state_pb_roundtrip` since #857, under the premise `EncodeReturns`
+   that the encoding returns.
 3. Version negotiation ends before the first key. The `Ordering::Less` arm of `recv` resets
    the state to `init_a` or `init_b` (`src/lib.rs:422-445`). A v1 `recv` clears
    `version_negotiation`, and every key comes after a v1 `recv`. This invariant is not proved.
 
 What is not claimed: a run that restarts from an older saved state (see the note on
 epoch-uniqueness), and the message keys (message-keys-unique).
+
+`spqr::send` and `spqr::recv` have specs that CI checks with Lean Comparator (`send_spec`, #853;
+`recv_spec`, #821; §1). `send_spec` assumes that the decoded inner state satisfies `ShapeInv`
+and that the chain conditions of `SendAssumptions` hold. Deriving these along a run is issue
+#843.
 
 Status: **Open**. No statement yet. Needs epoch-uniqueness and chain-epoch-sync.
 
@@ -275,19 +287,27 @@ For `Keys { hdr, ek, dk } = generate(r)`, `(ct1, es, ss) = encaps1(hdr, r')`,
 Source: Spec §1.2; src/incremental_mlkem768.rs:34-171
 
 The three key components must be bound to one `generate` call; an axiom
-quantifying over independent `hdr`, `ek`, `dk` is too strong. Status:
-**Open, no longer an axiom** (2026-11-02). Since #661 the libcrux KEM functions are
-FIPS 203 models, not stubs. `Fips203.Refinement.ssBytes_roundTrip`
-(`Spqr/Crypto/Fips203/Refinement/LibcruxDecaps.lean:97`) proves the roundtrip for
-`from_seed`, `encapsulate1/2` and `decapsulate_compressed_key`, under the K-PKE noise
-bound at the derived randomness (`h_noise`, FIPS 203 §6). What is left is to compose it
-with `generate_spec`, `encaps1_spec`, `encaps2_spec` and `decaps_spec`
-(`Spqr/Specs/IncrementalMlkem768/`). The statement must keep the noise bound as a
-premise over the seed and the message. Without it the claim is not provable, because
-the hash functions are opaque, and for the real SHA-3 and SHAKE it almost certainly
-has counterexamples (ML-KEM-768 fails with probability about 2^-164.8 for each input,
-over 2^768 inputs). The probability that the premise fails is a separate,
-probabilistic statement. `generate_spec`
+quantifying over independent `hdr`, `ek`, `dk` is too strong.
+
+Status: **Proved** (#844, on `main` as `ac7fb30`, closes #789) as
+`decaps_encaps_roundTrip` (`Spqr/Specs/Braid/IncrementalKem/KemRoundTrip.lean`). One party
+runs `generate`, the other runs `encaps1` on its header and `encaps2` on its `ek` and the
+`encaps1` state, each with its own generator. If `fill_bytes`, `generate`, `encaps1` and
+`encaps2` succeed and the K-PKE noise bound holds at the seed and the message read from the two
+`fill_bytes` buffers, then `decaps keys.dk ct1 ct2` returns the `encaps1` secret. The proof
+composes `generate_spec`, `encaps1_spec`, `encaps2_spec` and `decaps_spec`
+(`Spqr/Specs/IncrementalMlkem768/`) with `Fips203.Refinement.ssBytes_roundTrip`
+(`Spqr/Crypto/Fips203/Refinement/LibcruxDecaps.lean:97`, #661) and with
+`encaps2EffectiveState_stateOut` (#802: the libcrux 1275 workaround does not change the state
+that `encapsulate1` writes). Review: ACCEPT 2026-12-07, round 3,
+`docs/statement-reviews/kem-roundtrip-3.md` (statement SHA `7870319a`).
+
+The result is about the FIPS 203 models of the libcrux functions, not about libcrux. The noise
+bound stays a premise. Without it the claim is not provable, because the hash functions are
+opaque, and for the real SHA-3 and SHAKE it almost certainly has counterexamples (ML-KEM-768
+fails with probability about 2^-164.8 for each input, over 2^768 inputs). The probability that
+the premise fails is a separate, probabilistic statement, and it is not bounded here.
+`generate_spec`
 (`Spqr/Specs/IncrementalMlkem768/Generate.lean`) is **Proved**: `ek` and `hdr` are the
 corresponding slices of `dk`, with the sizes above.
 
@@ -304,7 +324,7 @@ encoding `ek_vector ‖ ek_seed` and also checks lengths and the encoding. Recor
 (`ek-check-fips-order`, §11).
 
 Status: **Open, no longer an axiom** (2026-11-02). Since #661 `validate_pk_bytes` is a
-concrete model (`SrcTranslated/FunsExternal.lean:2043`): it accepts iff `hdr` has 64 bytes,
+concrete model (`SrcTranslated/FunsExternal.lean:1892`): it accepts iff `hdr` has 64 bytes,
 `ek` has 1152 bytes, `hdr[32..64] = H(ek ‖ hdr[0..32])`, and `ek` passes the FIPS 203
 modulus check. The forward half (a key pair from `generate` passes) follows from
 `pk1HashValid_pk1Bytes` and `pk2Valid_pk2Bytes`
@@ -332,15 +352,26 @@ Evidence: Spqr/Specs/Encoding/Polynomial/Pt/{Serialize,Deserialize}.lean
 ### erasure-decode-any-n: Decode from any N chunks
 
 If a message fits in `N` codewords, `PolyDecoder` reconstructs it from any
-`N` distinct codewords (§3.6). Status: **Open**. `decoded_message` is extracted
-(from the patched body in `translation-patches/polynomial-PolyDecoder-decoded_message.patch`)
-and has a spec since #683 (`Spqr/Specs/Encoding/Polynomial/PolyDecoder/DecodedMessage/`); the
-surrounding encoder/decoder functions have specs
-(`Spqr/Specs/Encoding/{Encoder,Decoder,Polynomial}/`). What is open is the statement over any
-`N` distinct codewords.
+`N` distinct codewords (§3.6).
+
+Status: **Proved** for SPQR's four message lengths (#845, on `main` as `2afea05`, closes #791),
+in `Spqr/Specs/Encoding/Polynomial/PolyDecoder/DecodeAnyN.lean`. Let the message have 96, 960,
+1152 or 160 bytes, and let every chunk come from `next_chunk` on the encoder that `encode_bytes`
+returns for it. The chunks can arrive in any order and repeat. A decoder from `new`, fed the
+chunks with `add_chunk`, returns the message from `decoded_message` once the chunks carry at
+least `L / 32` distinct indices (`decoded_message_of_enough_indices`), and returns `None` while
+they carry fewer (`decoded_message_none_of_few_indices`). The proof works on the extracted
+`new`, `add_chunk`, `decoded_message`, `encode_bytes` and `next_chunk`. The closures contain
+only Lean's three axioms. Review: ACCEPT 2026-12-07, round 2,
+`docs/statement-reviews/erasure-decode-any-n-2.md` (statement SHA `43dcbe6f`).
+
+What is not claimed: other message lengths, and chunks that do not come from the honest
+encoder. That consecutive chunks carry distinct indices is #817: `nextChunks_index_ne` shows
+that two `next_chunk` calls fewer than 2^16 apart emit different indices
+(`Spqr/Specs/Encoding/Polynomial/PolyEncoder/NextChunk.lean`).
 
 Source: Spec §3.6; src/encoding/polynomial.rs:918-976
-Evidence: Spqr/Specs/Encoding/{Encoder,Decoder,Polynomial}/
+Evidence: Spqr/Specs/Encoding/Polynomial/PolyDecoder/DecodeAnyN.lean; Spqr/Specs/Encoding/{Encoder,Decoder,Polynomial}/
 
 ### gf16-field-agreement: GF(2^16) arithmetic
 
@@ -364,13 +395,15 @@ Evidence: Spqr/Math/Gf16/Field.lean:36; Spqr/Specs/Encoding/Gf/
 `HEADER_SIZE = 64`, `EK_SIZE = 1152`, `CT1_SIZE = 960`, `CT2_SIZE = 128` for
 ML-KEM-768. Code: `HEADER_SIZE = pk1_len()`, `ENCAPSULATION_KEY_SIZE = pk2_len()`
 (`incremental_mlkem768.rs:13,15`), `ensures` clauses 960/2080/32/128 on
-`encaps1`/`encaps2`. Status: **Open**, partly proved. `HEADER_SIZE_spec`
+`encaps1`/`encaps2`. Status: **Proved** (support row, Evaluation band). `HEADER_SIZE_spec`
 (`Spqr/Specs/IncrementalMlkem768/HEADER_SIZE.lean`) gives `HEADER_SIZE = 64`, and
 `encaps1_spec` and `encaps2_spec` give the output sizes 960, 2080 (`encapsStateSize`), 32
-(`sharedSecretSize`) and 128. `ENCAPSULATION_KEY_SIZE`,
-`CIPHERTEXT1_SIZE` and `CIPHERTEXT2_SIZE` come from `pk2_len`, `Ciphertext1::len` and
-`Ciphertext2::len`, which are opaque, so they cannot be evaluated; braid-machine-refinement takes
-them as the premise `MlkemSizes`.
+(`sharedSecretSize`) and 128. Since #816 (`4fb4bfb`), `pk2_len`, `Ciphertext1::len` and
+`Ciphertext2::len` are hand-written models of libcrux-ml-kem 0.0.10 (§1), and
+`ENCAPSULATION_KEY_SIZE`, `CIPHERTEXT1_SIZE` and `CIPHERTEXT2_SIZE` have step specs and `_eq`
+lemmas giving 1152, 960 and 128 (`Spqr/Specs/IncrementalMlkem768/`). The three values rest on
+those models, not on extracted code. braid-machine-refinement no longer takes them as the
+premise `MlkemSizes`.
 
 Source: Spec §2.2; src/incremental_mlkem768.rs:8-15
 
@@ -777,16 +810,41 @@ Source: Spec §1.2; Spec §2.2; Spec §2.3; Spec §2.4; Spec §2.5; Spec §2.6; 
 | 12 | EkReceivedCt1Sampled.Receive EkCt1Ack | `states.rs:464` | decided (D3): accepts `Ct1Ack(true)` as well as `EkCt1Ack` (`states.rs:465-468`) |
 | 13 | Ct2Sampled.Receive epoch + 1 | `states.rs:514-527` | |
 
-Status: braid-machine-refinement is **Proved (branch)** on `la/braid-machine-refinement`
-(draft PR #781, closes #780) as `init_refines`, `send_refines`, `recv_refines` and `run_refines`
+Status: braid-machine-refinement is **Proved**, merged as #781 (closes #780) on 2026-11-05
+(`58224c9`), as `init_refines`, `send_refines`, `recv_refines` and `run_refines`
 (`Spqr/Specs/Braid/StateMachine/Refinement.lean`), with the machine in
-`Spqr/Specs/Braid/StateMachine/Model.lean` and D2–D4 as `Braid.Deviation`
-(`Spqr/Specs/Braid/Deviations.lean`). `recv_refines` and `run_refines` also assume `MlkemSizes`
-(see kem-constants). The results cover successful steps only. `codeAgrees_exists` shows that some
-primitives agree with the code; it does not show `MlkemSizes` or that a related successful step
-exists. The closures add only `hkdf_to_slice_spec`, `hmac_sha256_tag32_spec` and the Aeneas
-`core.fmt.Formatter` stub beyond Lean's axioms and the S-16 artifacts. Review: ACCEPT 2026-11-02 (round 8), `docs/statement-reviews/braid-machine-refinement-8.md`,
-statement SHA `d1434b22`. `transition-refinement-1-5` and `transition-refinement-6-13` are **Open**.
+`Spqr/Specs/Braid/StateMachine/Model.lean` and D2–D4 as `BraidModel.Deviation`
+(`Spqr/Specs/Braid/Deviations.lean`; the namespace was `Braid` until #826). Since #816,
+`recv_refines` and `run_refines` no longer assume `MlkemSizes` (see kem-constants).
+`codeAgrees_exists` shows that some primitives agree with the code. The closures add only
+`hkdf_to_slice_spec`, `hmac_sha256_tag32_spec` and the Aeneas `core.fmt.Formatter` stub beyond
+Lean's axioms and the S-16 artifacts. Review: ACCEPT 2026-11-02 (round 8),
+`docs/statement-reviews/braid-machine-refinement-8.md`, statement SHA `d1434b22`.
+`transition-refinement-1-5` and `transition-refinement-6-13` are **Open**.
+
+Three later results on `main` extend it. They have no catalog rows of their own; their
+statement records are in `docs/statements/`:
+
+1. Reachable shapes (#831, `2de12c3`, closes #784): `reachable_shapeInv`
+   (`Spqr/Specs/Braid/StateMachine/ShapeInvariant.lean`). If `k.length + 32 ≤ Usize.max`, then
+   `init_a k` and `init_b k` succeed, and every state that a run reaches from either result
+   satisfies `ShapeInv`: 32-byte authenticator keys, the ML-KEM 768 lengths of the stored byte
+   vectors, 3, 36, 30 or 5 points or coefficients in every encoder slot, and decoders that need
+   48, 576, 480 or 80 points, are not complete and keep every slot sorted. ACCEPT 2026-12-04,
+   round 4, `docs/statement-reviews/reachable-states-invariant-4.md`.
+2. Seeded runs (#830, `f07835b`, closes #787): `run_refines_seeded` and `send_refines_fill`
+   (`Spqr/Specs/Braid/StateMachine/SeededRun.lean`). The randomness of each machine `Send()` is
+   the buffer that `fill_bytes` returned to the matching `States.send` call. `seededAgrees` proves
+   the premise `SeededAgrees` for `seededPrims`, whose `KeyGen` and `Encaps1` are libcrux
+   `from_seed` and `encapsulate1` through the FIPS 203 models. ACCEPT 2026-11-16, round 1,
+   `docs/statement-reviews/seeded-tape-runs-1.md`.
+3. Step totality (#847, `8d6a1ff`, closes #785): `send_ok`, `recv_ok` and `recv_err`
+   (`Spqr/Specs/Braid/StateMachine/StepTotality.lean`), for a state with `ShapeInv` that refines
+   a machine state. With `SeededAgrees` and a buffer of the right length, `send` returns `Ok`
+   with the machine's `Send()` step. With `CodeAgrees` and an epoch whose successor fits in a
+   `u64`, `recv` returns `Ok` with the machine's step wherever the machine's `Receive()`
+   accepts, and returns `Err`, not a panic, wherever it rejects. ACCEPT 2026-12-07, round 3,
+   `docs/statement-reviews/step-totality-3.md`.
 
 Decided statement for the send arms (D3), quotable as a theorem: every send arm
 other than 1 and 7 emits the payload type the spec prescribes, except
@@ -836,10 +894,14 @@ Needs, beyond the D2 decision and initial-states:
    both parties' authenticators to agree at every epoch, which is session-key-agreement's
    argument, and holds only under the K-PKE noise bound.
 3. The converse of braid-machine-refinement: `send` succeeds on every reachable state, and
-   `recv` succeeds wherever the machine's `Receive()` does. PR #781 proves only the forward
-   direction.
-4. Decoder completion: erasure-decode-any-n, and that the encoder emits distinct codewords, so
-   that enough in-order chunks complete each decoder.
+   `recv` succeeds wherever the machine's `Receive()` does. Proved by #847 (`send_ok`,
+   `recv_ok`, see transition-refinement) for states with `ShapeInv`, which every reachable state
+   satisfies (#831).
+4. Decoder completion: erasure-decode-any-n (proved for the four message lengths, #845), and
+   that the encoder emits distinct codewords (`nextChunks_index_ne`, #817, for calls fewer than
+   2^16 apart), so that enough in-order chunks complete each decoder.
+
+Items 3 and 4 are on `main`. Items 1 and 2 are open.
 
 Source: Spec §2.6; src/v1/chunked/states.rs:115-533
 
@@ -909,16 +971,13 @@ Decoders are created with the spec's message sizes: header
 `HEADER_SIZE + MACSIZE` (`chunked/send_ct.rs:72-73`, `chunked/send_ek.rs:212-213`),
 ek `ENCAPSULATION_KEY_SIZE` (`chunked/send_ct.rs:99`), ct1 `CIPHERTEXT1_SIZE`
 (`chunked/send_ek.rs:87`), ct2 `CIPHERTEXT2_SIZE + MACSIZE`
-(`chunked/send_ek.rs:171-172`). Status: **Open**. braid-machine-refinement (PR #781) proves
-the point counts where `init_a`, `init_b`, `send` and `recv` build these decoders: 48 points for
-the header decoder, 480 for `ct1` and 80 for `ct2` (from `PolyDecoder::new`, which needs
-`len_bytes / 2` points). The `ek` decoder's size comes from the opaque `pk2_len`, so it needs the
-`MlkemSizes` premise. The row is not closed: those facts are inside `Refines`, not stated on
-their own.
-
-This row fixes `pts_needed` where a decoder is created. reachable-states-pb-valid extends it
-along every run: the decoders of every reachable state keep these sizes, which is the decoder
-part of `States.PbValid` in states-pb-roundtrip.
+(`chunked/send_ek.rs:171-172`). Status: **Open** as a row of its own. Its content is proved
+inside other invariants. braid-machine-refinement (PR #781) proves the point counts where
+`init_a`, `init_b`, `send` and `recv` build these decoders: 48 points for the header decoder,
+480 for `ct1` and 80 for `ct2` (from `PolyDecoder::new`, which needs `len_bytes / 2` points).
+Since #816 the `ek` decoder's 576 points no longer need the `MlkemSizes` premise. `ShapeInv`
+(#831) carries all four counts along every run from `init_a` or `init_b`. No theorem states the
+five construction sites on their own.
 
 Source: Spec §2.2; src/v1/chunked/send_ct.rs:72-73; src/v1/chunked/send_ct.rs:99; src/v1/chunked/send_ek.rs:87; src/v1/chunked/send_ek.rs:171-172; src/v1/chunked/send_ek.rs:212-213
 
@@ -947,7 +1006,10 @@ Authenticator::new(k, 1), header_decoder }` (`initial_state`, `lib.rs:211-235`, 
 calls `init_inner`, `lib.rs:197-208`; `unchunked/send_ek.rs:78-79`,
 `unchunked/send_ct.rs:94-95`). Status: **Open**. `initial_state_spec_v1` and `init_inner_spec_v1`
 (#678, `Spqr/Specs/Lib/InitialState.lean`, `InitInner.lean`) give the dispatch to `init_a` /
-`init_b` and the encoding, but not the epoch and authenticator of the state.
+`init_b` and the encoding (under the premise `EncodeReturns` since #857). `init_a_spec` and
+`init_b_spec` (#820, #822, `Spqr/Specs/V1/Chunked/States/States/InitA.lean`, `InitB.lean`) give
+epoch 1 and the two 32-byte authenticator keys of the HKDF derivation from the zero root key at
+epoch 1. What is left is to compose the two through the encoding.
 
 Source: Spec §2.6; src/lib.rs:197-235; src/v1/unchunked/send_ek.rs:78-79; src/v1/unchunked/send_ct.rs:94-95
 
@@ -990,13 +1052,13 @@ for all 11 variants, is **false as written** (found 2026-09-15), for
 two independent reasons (a third was found later, #567). The row was first annotated rather than
 restated, with the corrected statement deferred to Phase 7 (STRUCT-03, ROADMAP Phase 7
 criterion 3). The `### states-pb-roundtrip:` section below is that restatement (2026-10-30).
-Until its review accepts it, the status stays `Open` in the sense the §1 legend records: no
-theorem and no settled statement.
+Its review accepted it the same day. PR #842 (2026-12-07) later proved the round trip under its
+own predicate `WellFormed`; see the row.
 
 1. `PolyDecoder::into_pb` narrows `pts_needed` with `as u32`
-   (`src/encoding/polynomial.rs:819`), and the merged `into_pb_spec` carries the
-   hypothesis `h_cast : self.pts_needed.val ≤ U32.max`
-   (`Spqr/Specs/Encoding/Polynomial/PolyDecoder/IntoPb.lean:300`). A decoder above
+   (`src/encoding/polynomial.rs:819`). The decoder's functional-model `WellFormed` requires
+   `pts_needed ≤ U32.max` for this reason
+   (`Spqr/Specs/Encoding/Polynomial/PolyDecoder/FunctionalModels.lean:152`). A decoder above
    that bound has no roundtrip.
 2. The unchunked deserializers gate on stored byte-vector lengths while `into_pb`
    copies those vectors verbatim. `Ct1SentEkReceived::from_pb` requires
@@ -1008,10 +1070,10 @@ theorem and no settled statement.
    with no `PolyDecoder` involved.
 3. (#567) `Poly::deserialize` rejects the empty byte string, and `Poly::serialize` of a
    polynomial with no coefficients produces it (`deserialize_empty_is_err`,
-   `Spqr/Specs/Encoding/Polynomial/Poly/Deserialize.lean:202`). A `PolyEncoder` in the
+   `Spqr/Specs/Encoding/Polynomial/Poly/Deserialize.lean:213`). A `PolyEncoder` in the
    `Polys` state holding such a polynomial does not round-trip through
-   `into_pb`/`from_pb`. Whether `encode_bytes` can reach that encoder state is not
-   checked; the state is inhabited in the Lean type.
+   `into_pb`/`from_pb`. The state is inhabited in the Lean type, but no reachable state has it:
+   `ShapeInv` (#831) gives every encoder slot 3, 36, 30 or 5 points or coefficients.
 
 Reason 2 is why representability alone does not rescue the row. The corrected
 statement needs a full state-validity invariant — per-deserializer field lengths, the
@@ -1027,8 +1089,9 @@ at `src/v1/unchunked/send_ct.rs:76,78,80` — exactly reason 2's three lengths. 
 Lean type, which is why the empty-vector term is inhabited there and the
 counterexample stands, so Phase 7's work on this half is transporting an invariant the
 code already asserts rather than inventing one. The variant-specific decoder-size
-checks and representability are still open design. `States` protobuf injectivity is a
-corollary of this row on whatever domain Phase 7 designs, not a separate property.
+checks and representability were still open design then. PR #842 settled them as the
+per-state `FunctionalModels.WellFormed` predicates. `States` protobuf injectivity is a
+corollary of this row on that domain, not a separate property.
 
 ### states-pb-roundtrip: Chunked state protobuf round trip
 
@@ -1059,63 +1122,54 @@ in `u32` gives `Err(MsgDecode)`, and a `pts_needed` above `u32::MAX` comes back 
 What is not claimed: that the states the protocol reaches are valid. That is the separate
 row reachable-states-pb-valid, and lifting this row to `spqr::send` and `spqr::recv` needs it.
 
-Status: **Open**. Statement accepted, no theorem yet. Per-state `into_pb`/`from_pb` specs exist
-for all unchunked states and for chunked `KeysUnsampled` and `KeysSampled`. Model-level
-`roundtrip_fromPb_intoPb` theorems exist for the unchunked states, some under a `WellFormed`
-field-length hypothesis.
+Status: **Open** as stated. PR #842 (`77e3634`, 2026-12-07, closes #568) finished the
+functional models of all 26 `into_pb`/`from_pb` pairs of the crate. For `States` it gives
+`into_pb_spec` (under three overflow premises on the encoder and decoder sizes) and
+`from_pb_spec` (total), which pin the code to the models, and the model round trips
+`roundtrip_fromPb_intoPb` under `WellFormed` and `roundtrip_intoPb_fromPb` under `Canonical`
+(`Spqr/Specs/V1/Chunked/States/Serialize/States/`). The code-level round trip is their
+composition. `ShapeInv.into_pb_from_pb` (#846) carries it out for states with `ShapeInv`; no
+theorem states it over the accepted domain, and the four off-domain witnesses are not proved.
+The size premise of the accepted statement is now a theorem (#816). Restating the row over
+`WellFormed` would close it, and needs a new review.
 
 Source: src/v1/chunked/states/serialize.rs:10-90; src/v1/chunked/send_ek/serialize.rs:10-112; src/v1/chunked/send_ct/serialize.rs:11-151; src/v1/unchunked/send_ek/serialize.rs:9-93; src/v1/unchunked/send_ct/serialize.rs:9-113; src/encoding/polynomial.rs:35-47; src/encoding/polynomial.rs:332-366; src/encoding/polynomial.rs:562-641; src/encoding/polynomial.rs:817-866; src/incremental_mlkem768.rs:8-15; src/authenticator.rs:34
 
-### reachable-states-pb-valid: Reachable states are encodable
+### reachable-states-pb-valid: Reachable states survive the chunked protobuf round trip
 
-states-pb-roundtrip holds on the states that satisfy `States.PbValid`. This row says that the
-protocol never leaves that set. Assume that libcrux reports the ML-KEM 768 sizes, as in
-states-pb-roundtrip. Let `s₀` be the state that `States::init_a` or `States::init_b` returns
-(`src/v1/chunked/states.rs:58-64`), and let `s` end any run of successful `send` and `recv`
-calls from `s₀` (a `Run s₀ s ks`, `Spqr/Specs/Braid/StateMachine/Run.lean`), with any RNG and
-any messages. Then `s` satisfies `States.PbValid`. So states-pb-roundtrip applies to every
-state that `spqr::send` and `spqr::recv` save. Statement record:
-`docs/statements/reachable-states-pb-valid.md`, ACCEPT 2026-10-30
-(`docs/statement-reviews/reachable-states-pb-valid-1.md`).
+Restated 2026-12-07 (round 4) for issue #790. Round 1 concluded `States.PbValid` under a
+size premise. Neither exists on `main` any more: PR #842 (#568) proved the `States` round
+trip under its own predicate `States.FunctionalModels.WellFormed`, and PR #816 removed the size
+premise. PR #831 (#784) proved that every reachable state satisfies the shape invariant
+`ShapeInv`. Rounds 2 and 3 also stated the prost round trip of the saved `PqRatchetState`.
+The user ruled on 2026-12-07 to drop it from this row (see "What is not claimed").
 
-The row is stated over runs from an initial state because `States.PbValid` alone is not
-preserved by every step. It allows an encoder in the `Points` state with an empty slot, and
-the first `next_chunk` past the stored points turns that slot into a polynomial with no
-coefficients (`src/encoding/polynomial.rs:656-679`, `:282-290`). No reachable state has such
-an encoder. The proof uses a stronger invariant, as a support lemma.
+The public API saves a chunked state by calling `States::into_pb`, and the next call restores
+it with `States::from_pb` (`src/v1/chunked/states/serialize.rs:10-90`). This row says that a
+reachable state survives this. Take a state `s` that satisfies `ShapeInv`. Then `s` meets the
+premises of the merged `States` round trip, so `States::into_pb(s)` succeeds and
+`States::from_pb` on its output returns `Ok(s)`. The same holds for every state at the end of a
+run of successful `send` and `recv` calls from the result of `States::init_a` or
+`States::init_b` (`src/v1/chunked/states.rs:58-64`, `:115-533`), since such a state satisfies
+`ShapeInv`. Statement record: `docs/statements/reachable-states-pb-valid.md`.
 
-Each part of `States.PbValid` needs its own argument:
+What is not claimed: states that do not satisfy `ShapeInv`, states decoded from bytes that a
+party did not write, `into_pb` injectivity, the off-domain failures that the
+states-pb-roundtrip record lists, and the prost encoding and `decode_state` reload of the whole
+`PqRatchetState`. The reload needs the saved bytes to be non-empty, which the prost axioms do
+not give. It belongs with the API-level results that need it.
 
-1. Byte-vector lengths. The `dk`, `ek`, `hdr`, `es` and `ct1` that a transition stores come
-   from key generation, from `encaps1`, or from a decoded message whose length the decoder
-   fixes. The lengths therefore rest on the KEM function specs and on decoder-sizes.
-2. Encoders. Every encoder comes from `PolyEncoder::encode_bytes` on a message of a fixed
-   length, and `next_chunk` may move it from the `Points` state to the `Polys` state by
-   interpolation (`src/encoding/polynomial.rs:645-690`). The row needs every interpolated
-   polynomial to have at least one coefficient. That is the open question in reason 3 of
-   the states-pb-roundtrip finding: whether `encode_bytes` can reach an encoder with an empty
-   polynomial. The four encoded messages are 96, 1152, 960 and 160 bytes
-   (`src/v1/chunked/send_ek.rs:62`, `:91`, `src/v1/chunked/send_ct.rs:130`, `:162`), so each
-   of the 16 slots gets at least three points, and the answer is expected to be no. It is not
-   checked.
-3. Decoders. decoder-sizes gives the `pts_needed` of each decoder at creation, and
-   `add_chunk` keeps `pts_needed` and keeps every slot sorted (`push_spec_sorted`,
-   `Spqr/Specs/Encoding/Polynomial/PolyDecoder/PointsValid.lean`). A slot holds at most one
-   point per 16-bit abscissa, so the size bounds of `States.PbValid` hold on any `usize` of 32
-   bits or more.
+Status: **Proved** (#846, on `main` as `fb412b3`, 2026-12-12, closes #790) in
+`Spqr/Specs/Braid/StateMachine/PbRoundtrip.lean`: `ShapeInv.into_pb_from_pb` for every state
+with `ShapeInv`, through `ShapeInv.wellFormed`, and `run_from_init_into_pb_from_pb` for every
+state at the end of a run from `init_a k` or `init_b k`, under `k.length + 32 ≤ Usize.max`.
+Review: ACCEPT 2026-12-07, round 4, `docs/statement-reviews/reachable-states-pb-valid-4.md`
+(statement SHA `70652a0f`); round 1 ACCEPT (2026-10-30) superseded. Builds on
+`reachable_shapeInv` (#831) and the `States` round trip of #842. Supports
+braid-machine-completeness (#782), and the API forms of api-epochs-consecutive,
+message-keys-unique and chain-epoch-sync.
 
-What is not claimed: states that are not reached from `init_a` or `init_b`, such as a state
-decoded from bytes that a party did not write. `from_pb` accepts some states outside
-`States.PbValid`. For example, it does not check that a decoder slot is sorted, since
-`SortedSet::push` sorts it.
-
-Status: **Open**. Statement accepted, no theorem yet. Needs decoder-sizes, kem-constants (or the size premise of
-states-pb-roundtrip), the KEM function specs for the stored lengths, and the `States.PbValid`
-definition in `docs/statements/states-pb-roundtrip.md`. Supports states-pb-roundtrip at the
-API, and through it the API forms of api-epochs-consecutive, message-keys-unique and
-chain-epoch-sync, and the `SendAssumptions` premise of `send_spec`.
-
-Source: src/v1/chunked/states.rs:58-64; src/v1/chunked/states.rs:115-533; src/v1/chunked/send_ek.rs:52-232; src/v1/chunked/send_ct.rs:70-306; src/encoding/polynomial.rs:557-763; src/encoding/polynomial.rs:788-977
+Source: src/v1/chunked/states/serialize.rs:10-90; src/v1/chunked/states.rs:58-64; src/v1/chunked/states.rs:115-533
 
 chain-pb-roundtrip was **false as originally written** after upstream v1.6.0:
 `ChainEpochDirection::from_pb` (`src/chain.rs:307-316`) rejects a `next` that is neither
@@ -1162,10 +1216,10 @@ Source: SCKA Fig. 2; src/lib.rs:295-300; src/lib.rs:400-412; src/lib.rs:460-468;
 
 Each deviation has a stable ID and a short name. PR text uses the name, because readers there
 do not have this catalog. In Lean, D2, D3 and D4 are the constructors `futureEpochError`,
-`ct1AckAccepted` and `lateEkChunk` of `Braid.Deviation` (`Spqr/Specs/Braid/Deviations.lean`,
-PR #781), whose docstrings carry the comparison with §2.5. Declarations that state or follow one
+`ct1AckAccepted` and `lateEkChunk` of `BraidModel.Deviation` (`Spqr/Specs/Braid/Deviations.lean`,
+PR #781, renamed from `Braid.Deviation` in #826), whose docstrings carry the comparison with §2.5. Declarations that state or follow one
 carry `@[braid_deviation …]`, which Lean checks against the constructors. D1, D6 and D8 are not
-in `Braid.Deviation`: they live in the code's primitives (`CodeAgrees` in
+in `BraidModel.Deviation`: they live in the code's primitives (`CodeAgrees` in
 `Spqr/Specs/Braid/StateMachine/Relation.lean`), not in the machine. D7 is not in it either: it is
 in `lib.rs`, and neither the code's `States` nor the abstract machine returns the epoch it is
 about.
@@ -1220,8 +1274,8 @@ inline.
 
 | Name | Section | Status |
 |------|---------|--------|
-| session-key-agreement | 2 | Open (needs kem-roundtrip, under the noise bound) |
-| kem-correctness | 3 | Open, no longer an axiom; `generate_spec` and `ssBytes_roundTrip` proved |
+| session-key-agreement | 2 | Open (kem-roundtrip proved under the noise bound; needs kdf-ok-sites and a two-party statement) |
+| kem-correctness | 3 | Proved (#844), under the K-PKE noise bound |
 | kem-header-binding | 3 | Open, no longer an axiom; needs restating |
 | add-epoch | 10 | Proved |
 | send-key-gc | 10 | Open |
@@ -1237,28 +1291,28 @@ inline.
 | epoch-knowledge | 2 | Open; statement ACCEPTed (round 2) |
 | kdf-ok-sites | 5 | Open |
 | ek-integrity | 8 | Open |
-| initial-states | 9 | Open |
+| initial-states | 9 | Open; `init_a_spec`, `init_b_spec` proved, composition left |
 | epoch-idx | 10 | Proved |
 | recv-epoch-dispatch | 8 | Proved |
 | auth-init | 7 | Proved |
 | message-wire-format | 6 | Proved |
 | epoch-zero-rejected | 6 | Proved (preamble check); underflow half Open |
-| states-pb-roundtrip | 10 | Open; statement accepted |
-| reachable-states-pb-valid | 10 | Open; statement accepted |
+| states-pb-roundtrip | 10 | Open as stated; round trip on `WellFormed` states proved on the models (#842) |
+| reachable-states-pb-valid | 10 | Proved (#846) |
 | chain-pb-roundtrip | 10 | Open (restated domain); proved on the functional models |
 | mac-inputs | 7 | Proved |
 | kdf-labels | 5 | Proved (labels); KDF_OK literal Open |
 | kdf-auth-inputs | 5 | Proved |
 | mac-failure | 7 | Open |
-| kem-constants | 5 | Open; `HEADER_SIZE` and the `encaps1`/`encaps2` sizes proved |
-| transition-refinement | 8 | braid-machine-refinement Proved (branch, PR #781); the two halves Open |
-| decoder-sizes | 8 | Open |
+| kem-constants | 5 | Proved (support); three sizes rest on hand-written libcrux models (#816) |
+| transition-refinement | 8 | braid-machine-refinement Proved (#781), with seeded runs (#830) and step totality (#847); the two halves Open |
+| decoder-sizes | 8 | Open as a row; content proved inside `Refines` and `ShapeInv` |
 | key-epoch | 8 | Proved, support lemmas of epoch-uniqueness |
-| structural-liveness | 8 | Open |
+| structural-liveness | 8 | Open; step totality and decoder completion on `main`, two-party model missing |
 | chain-epoch-sync | 10 | Open; statement drafted, review pending |
 | premature-ack-stall | 8 | Open; statement drafted, review pending |
 | point-roundtrip | 4 | Proved |
-| erasure-decode-any-n | 4 | Open |
+| erasure-decode-any-n | 4 | Proved (#845), for SPQR's four message lengths |
 | gf16-field-agreement | 4 | Proved |
 | wire-not-injective | 6 | Proved |
 | canonical-parse-injective | 6 | Open |
